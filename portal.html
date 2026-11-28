@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIMMATHS Portal - Online Class &amp; Fee Management System</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+              950: '#052e16',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Outfit', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+      50% { box-shadow: 0 0 0 12px rgba(34, 197, 94, 0); }
+    }
+    .pulse-glow { animation: pulseGlow 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+
+  <!-- Top Announcement Bar -->
+  <div class="bg-gradient-to-r from-emerald-900 via-green-900 to-emerald-950 text-white text-xs py-2 px-4 border-b border-emerald-800">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span class="font-bold text-emerald-300">AUTOMATION ACTIVE:</span>
+        <span class="text-slate-200">Google Meet links automatically dispatched 15 mins before class.</span>
+      </div>
+      <div class="flex items-center gap-4 text-emerald-200">
+        <span>Helpline: <strong class="text-white">8590987327</strong></span>
+        <span>&bull;</span>
+        <span>Email: <strong class="text-white">simmathskerala@gmail.com</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-green-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="flex items-center group">
+          <img src="simmaths-logo.png" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='assets/simmaths-logo.png';}" alt="SIMMATHS" class="h-10 w-auto object-contain">
+        </a>
+        <div class="hidden sm:block pl-3 border-l border-slate-200">
+          <div class="text-xs font-black uppercase tracking-wider text-emerald-800">Learning &amp; Fee Portal</div>
+          <div class="text-[10px] text-slate-500 font-medium">Google Meet &amp; Fee Automation</div>
+        </div>
+      </div>
+
+      <!-- User Profile & Action Bar -->
+      <div class="flex items-center gap-3">
+        <!-- Logged-in User Profile Badge -->
+        <div id="header-user-badge" class="hidden flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 shadow-sm">
+          <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0" id="header-user-avatar">
+            SA
+          </div>
+          <div class="text-left hidden sm:block">
+            <div class="text-xs font-bold text-slate-900 leading-tight" id="header-user-name">Super Admin</div>
+            <div class="text-[10px] text-emerald-700 font-bold leading-tight" id="header-user-role">Super Admin &bull; EEYES</div>
+          </div>
+        </div>
+
+        <!-- Sign Out Button -->
+        <button id="logout-btn" onclick="logoutPortal()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sign Out</span>
+        </button>
+
+        <!-- Login Button (Visible when logged out) -->
+        <button id="login-header-btn" onclick="openLoginModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="key" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Sign In</span>
+        </button>
+
+        <a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-green-300 text-xs font-bold text-emerald-800 hover:bg-green-50 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Main Website</span>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- =========================================================================
+         SECTION A: STUDENT & PARENT VIEW
+         ========================================================================= -->
+    <div id="student-view" class="space-y-8">
+      
+      <!-- Student Profile Header Banner -->
+      <div class="bg-gradient-to-r from-emerald-900 via-green-800 to-emerald-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-emerald-700/50">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-2xl font-black text-emerald-300 shrink-0">
+              <span id="st-avatar">AK</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-300">Student Portal</span>
+                <span id="st-status-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-slate-950">ACTIVE</span>
+              </div>
+              <h2 id="st-name-display" class="text-2xl sm:text-3xl font-black font-heading text-white">Arjun Krishna</h2>
+              <div class="text-xs text-emerald-100 flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                <span>Student ID: <strong id="st-id-display" class="font-mono text-white">SIM-101</strong></span>
+                <span>&bull;</span>
+                <span id="st-grade-display">Class 10 (CBSE)</span>
+                <span>&bull;</span>
+                <span id="st-phone-display">📱 8590987327</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Enrolled Batch Status Card -->
+          <div class="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-xs space-y-0.5 shrink-0 text-left sm:text-right">
+            <div class="text-[10px] uppercase font-bold text-emerald-300">Enrolled Batch Status</div>
+            <div class="text-sm font-bold text-white" id="st-batch-pill">Class 10 CBSE</div>
+            <div class="text-[11px] text-emerald-200 font-mono" id="st-validity-pill">Validity: 30 Days Active</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Live Google Meet Access Card & Fee Status Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- CARD 1: LIVE GOOGLE MEET ACCESS (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-500 to-green-400"></div>
+
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <i data-lucide="video" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>NEXT SCHEDULED LIVE CLASS</span>
+              </div>
+              <span id="meet-timer-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-700">
+                Class in 12 mins
+              </span>
+            </div>
+
+            <h3 id="st-batch-title" class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+              Class 10 CBSE - Board Maths Mastery
+            </h3>
+            <p id="st-batch-desc" class="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
+              Today's Session: Quadratic Equations &amp; Discriminant Shortcuts. Have your notebook and formulas ready!
+            </p>
+
+            <!-- Timing Details -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs mb-6">
+              <div>
+                <span class="text-slate-400 block mb-0.5">Class Time:</span>
+                <strong id="st-class-time" class="text-slate-800 font-bold text-sm">Today @ 7:00 PM</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block mb-0.5">Faculty:</span>
+                <strong id="st-faculty" class="text-slate-800 font-bold text-sm">Senior Faculty (SIMMATHS)</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block mb-0.5">Duration:</span>
+                <strong class="text-slate-800 font-bold text-sm">60 Minutes</strong>
+              </div>
+            </div>
+
+            <!-- Access Gate Status Box -->
+            <div id="meet-access-status-box" class="p-4 rounded-2xl border text-xs leading-relaxed mb-6">
+              <!-- Populated dynamically based on Active / Suspended status -->
+            </div>
+          </div>
+
+          <!-- Join Button Action Container -->
+          <div id="meet-action-container">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- CARD 2: MONTHLY SUBSCRIPTION & FEE STATUS (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Monthly Tuition Fee</span>
+              <span id="fee-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                PAID &bull; ACTIVE
+              </span>
+            </div>
+
+            <div class="mb-4">
+              <div class="text-3xl font-black font-heading text-slate-900" id="st-fee-amount">₹1,500 <span class="text-xs font-normal text-slate-500">/ month</span></div>
+              <div class="text-xs text-slate-500 mt-1">Full 1-Month Unlimited Live Classes &amp; Doubt Support</div>
+            </div>
+
+            <!-- Validity Progress -->
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 mb-6 text-xs">
+              <div class="flex justify-between items-center text-slate-600">
+                <span>Validity Period:</span>
+                <strong id="st-validity-dates" class="font-mono text-slate-800">Until Dec 20, 2026</strong>
+              </div>
+              <div class="flex justify-between items-center text-slate-600">
+                <span>Days Remaining:</span>
+                <strong id="st-days-left" class="text-emerald-700 font-bold">22 Days</strong>
+              </div>
+              <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-1">
+                <div id="st-validity-bar" class="bg-emerald-500 h-full rounded-full" style="width: 75%"></div>
+              </div>
+            </div>
+
+            <div id="fee-warning-notice" class="hidden mb-4 p-3 rounded-xl text-xs leading-relaxed">
+              <!-- Warning text if due soon or expired -->
+            </div>
+          </div>
+
+          <button id="pay-fee-btn" onclick="openPaymentGatewayModal()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-bold text-sm shadow-lg shadow-green-600/20 transition flex items-center justify-center gap-2">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+            <span>Pay / Renew Monthly Fee</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Payment Receipts Table for Student -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200">
+        <div class="flex items-center justify-between mb-4">
+          <h4 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-emerald-600"></i>
+            <span>Official Fee Receipts &amp; Payment History</span>
+          </h4>
+          <span class="text-xs text-slate-500 font-mono">Instant PDF Receipts</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Receipt #</th>
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Month Covered</th>
+                <th class="py-3 px-4">Amount</th>
+                <th class="py-3 px-4">Mode</th>
+                <th class="py-3 px-4 text-center">Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="student-receipts-tbody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+        <!-- Student Attendance & Academic Results Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Attendance Card (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Class Attendance</span>
+              <span id="st-att-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                95% ATTENDANCE
+              </span>
+            </div>
+
+            <div class="flex items-center gap-4 mb-3">
+              <div class="text-4xl font-black font-heading text-slate-900" id="st-att-percentage">95%</div>
+              <div class="text-xs text-slate-500">
+                <div class="font-bold text-slate-700" id="st-att-ratio">19 Attended / 20 Sessions</div>
+                <div class="text-[11px] text-emerald-600 font-semibold">Min 85% required for term eligibility</div>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+              <div id="st-att-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 95%"></div>
+            </div>
+
+            <h5 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">Recent Class Attendance Record:</h5>
+            <div class="space-y-2 text-xs" id="st-att-history-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+            Daily Google Meet attendance tracked automatically by faculty.
+          </div>
+        </div>
+
+        <!-- Academic Results Card (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="award" class="w-5 h-5 text-emerald-600"></i>
+                <span>Academic Results &amp; Test Assessments</span>
+              </h4>
+              <span class="text-[11px] text-slate-400">SIMMATHS Assessment</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-3">Assessment / Topic</th>
+                    <th class="py-3 px-3">Date</th>
+                    <th class="py-3 px-3">Score</th>
+                    <th class="py-3 px-3">Grade</th>
+                    <th class="py-3 px-3">Faculty Feedback</th>
+                  </tr>
+                </thead>
+                <tbody id="st-results-tbody" class="divide-y divide-slate-100">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Evaluated by Assigned Faculty</span>
+            <span class="text-emerald-700 font-bold">Passing Mark: 60%</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- =========================================================================
+         SECTION B: STAFF / FACULTY VIEW
+         ========================================================================= -->
+    <div id="staff-view" class="hidden space-y-8">
+      
+      <!-- Dynamic 5-Minute Class Kickoff Notification Banner -->
+      <div id="teacher-5min-alert-banner" class="hidden bg-gradient-to-r from-amber-500 via-emerald-600 to-teal-700 rounded-3xl p-5 sm:p-6 text-white shadow-xl relative overflow-hidden border-2 border-amber-300">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white shrink-0 text-2xl font-bold shadow-inner">
+              🔔
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 animate-pulse">
+                  ⚡ 5-Minute Pre-Class Kickoff Alert
+                </span>
+                <span id="teacher-alert-time-badge" class="text-xs font-mono font-bold text-amber-100">Live Session Ready</span>
+              </div>
+              <h3 class="text-lg sm:text-xl font-black text-white" id="teacher-alert-batch-title">Class 10 CBSE - Board Maths Mastery</h3>
+              <p class="text-xs text-emerald-100 mt-0.5" id="teacher-alert-desc">
+                Your scheduled batch starts in 5 minutes! Launch your classroom now so verified students can join promptly.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a id="teacher-alert-meet-btn" href="#" target="_blank" class="px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 font-black text-xs flex items-center gap-2 shadow-lg transition">
+              <i data-lucide="video" class="w-4 h-4 text-emerald-600"></i>
+              <span>Launch Google Meet Classroom</span>
+            </a>
+            <button id="teacher-alert-notify-students-btn" onclick="triggerTeacherStudentWhatsAppReminder()" class="px-4 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white font-bold text-xs flex items-center gap-1.5 backdrop-blur-md border border-white/20 transition">
+              <i data-lucide="send" class="w-4 h-4 text-emerald-400"></i>
+              <span>WhatsApp Students</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Staff Profile Header Banner -->
+      <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-emerald-700/40">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="flex items-start gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-2xl font-black text-emerald-300 shrink-0">
+              <span id="staff-avatar">KM</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-300">Faculty Portal</span>
+                <span id="staff-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-slate-950">VERIFIED FACULTY</span>
+              </div>
+              <h2 id="staff-name-display" class="text-2xl sm:text-3xl font-black font-heading text-white">Prof. K. R. Menon</h2>
+              <div class="text-xs text-emerald-100 flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                <span>Staff ID: <strong id="staff-id-display" class="font-mono text-white">STAFF-01</strong></span>
+                <span>&bull;</span>
+                <span id="staff-role-display">Senior Faculty &amp; Board Maths Lead</span>
+                <span>&bull;</span>
+                <span id="staff-phone-display">📱 8590987327</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Faculty Department Badge -->
+          <div class="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-xs space-y-0.5 shrink-0 text-left sm:text-right">
+            <div class="text-[10px] uppercase font-bold text-emerald-300">Teaching Department</div>
+            <div class="text-sm font-bold text-white" id="staff-dept-display">Senior Mathematics Faculty</div>
+            <div class="text-[11px] text-emerald-200 font-mono">EEYES Academic Mentor</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Institute Admin Fee Authority Notice -->
+      <div class="p-4 bg-amber-50/90 border border-amber-200 rounded-2xl flex items-start gap-3.5 text-xs shadow-sm">
+        <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-0.5">
+            <strong class="text-amber-950 font-bold text-sm">Institute Fee Management Policy:</strong>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200 text-amber-950 uppercase tracking-wider">Super Admin Exclusive</span>
+          </div>
+          <p class="text-slate-700 text-[11px] leading-relaxed">
+            All batch tuition fees, pricing structures, special discounts, and payment collections are strictly controlled by the <strong>Institute Administrator</strong>. Faculty dashboards are focused on classroom delivery, student attendance tracking, and academic mentoring.
+          </p>
+        </div>
+      </div>
+
+      <!-- Staff Remuneration, Salary & Conducted Classes KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Monthly Base Salary</div>
+            <div id="staff-salary-display" class="text-2xl font-black text-slate-900 mt-1">₹25,000</div>
+            <div class="text-[11px] text-emerald-700 font-semibold" id="staff-rate-display">Rate: ₹600 / session</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Classes Conducted</div>
+            <div id="staff-classes-taken" class="text-2xl font-black text-emerald-600 mt-1">18 Sessions</div>
+            <div class="text-[11px] text-slate-500 mt-1">November 2026 Cycle</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center text-green-600">
+            <i data-lucide="video" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">November Payout</div>
+            <div id="staff-payout-amount" class="text-2xl font-black text-slate-900 mt-1">₹25,000</div>
+            <div class="text-[11px] text-emerald-600 font-bold" id="staff-payout-status">APPROVED &bull; Disbursing Dec 5</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <i data-lucide="check-check" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Faculty Attendance</div>
+            <div id="staff-att-rate" class="text-2xl font-black text-emerald-700 mt-1">100% On-Time</div>
+            <div class="text-[11px] text-slate-500 mt-1">0 Classes Cancelled</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
+            <i data-lucide="clock" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MY ASSIGNED BATCHES & LIVE CLASSROOMS -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider mb-1">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Teacher Schedule &amp; Rooms</span>
+            </div>
+            <h3 class="text-xl font-black font-heading text-slate-900">My Assigned Batches &amp; Google Meet Classrooms</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Batches allocated to your teaching schedule. Launch Google Meet as host, view students, or copy whitelist.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold text-emerald-800 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200 shrink-0">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+            <span id="staff-assigned-count">Allocated Batches</span>
+          </div>
+        </div>
+
+        <!-- Dynamic Grid of Assigned Batch Cards -->
+        <div id="staff-assigned-batches-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- BATCH ATTENDANCE MARKER REGISTER -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 space-y-6">
+        
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider mb-1">
+              <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Daily Class Attendance Register</span>
+            </div>
+            <h3 class="text-xl font-black font-heading text-slate-900">Mark Batch Attendance &amp; Send Absence Notices</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Select batch, mark students as Present, Absent, or Late. Absentees can automatically be sent WhatsApp parent notifications.
+            </p>
+          </div>
+
+          <!-- Controls: Select Batch & Date -->
+          <div class="flex flex-wrap items-center gap-3 shrink-0 text-xs">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Select Batch:</label>
+              <select id="staff-att-batch-select" onchange="renderStaffAttendanceRoster()" class="px-3.5 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white outline-none focus:border-emerald-500">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-0.5">Class Date:</label>
+              <input type="date" id="staff-att-date" class="px-3 py-2 rounded-xl border border-slate-300 font-mono text-slate-800 bg-white outline-none focus:border-emerald-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Session Topic and Quick Actions -->
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div class="flex-1 w-full sm:w-auto">
+            <input type="text" id="staff-att-topic" placeholder="Today's Session Topic (e.g. Quadratic Roots & Discriminant Shortcuts)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 bg-white text-xs">
+          </div>
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button onclick="copyStaffCurrentBatchEmails()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition flex items-center gap-1.5 shadow-sm" title="Copy batch student emails to paste into Google Calendar/Meet">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Copy Meet Whitelist</span>
+            </button>
+            <button onclick="openMeetSecurityGuideModal()" class="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold transition flex items-center gap-1.5" title="Learn how to lock Google Meet from unauthorized outsiders">
+              <i data-lucide="help-circle" class="w-3.5 h-3.5 text-purple-600"></i>
+              <span>Anti-Piracy Lock Guide</span>
+            </button>
+            <button onclick="markAllAttendance('PRESENT')" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold transition flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Mark All Present</span>
+            </button>
+            <button onclick="saveAttendanceRegister()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>Save Register</span>
+            </button>
+            <button onclick="sendAbsenceWhatsAppNotices()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>WhatsApp Absentees</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Attendance Roster Grid -->
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-4">Phone / Parent WhatsApp</th>
+                <th class="py-3 px-4">Overall Attendance</th>
+                <th class="py-3 px-4">Fee Status</th>
+                <th class="py-3 px-4 text-center">Today's Attendance Status</th>
+              </tr>
+            </thead>
+            <tbody id="staff-attendance-tbody" class="divide-y divide-slate-100">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- MY ENROLLED STUDENTS DIRECTORY -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300 uppercase tracking-wider mb-1">
+              <i data-lucide="users" class="w-3.5 h-3.5 text-blue-600"></i>
+              <span>Faculty Student Directory</span>
+            </div>
+            <h3 class="text-xl font-black font-heading text-slate-900">My Enrolled Students &amp; Academic Progress</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Students enrolled in your assigned batches. Monitor their attendance, test results, and communicate with parents.
+            </p>
+          </div>
+          <div class="text-xs text-slate-500 font-mono bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 shrink-0">
+            <span>Fee Structures: </span><strong class="text-amber-800 font-bold">Admin Managed 🔒</strong>
+          </div>
+        </div>
+
+        <!-- Student Roster Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-4">Allocated Batch</th>
+                <th class="py-3 px-4">Parent WhatsApp</th>
+                <th class="py-3 px-4">Attendance Rate</th>
+                <th class="py-3 px-4">Academic Grade</th>
+                <th class="py-3 px-4 text-center">Contact Parent</th>
+              </tr>
+            </thead>
+            <tbody id="staff-students-tbody" class="divide-y divide-slate-100">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Staff Payout History & Bank Details -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <div class="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200">
+          <h4 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-emerald-600"></i>
+            <span>Faculty Salary &amp; Remuneration History</span>
+          </h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4">Payout ID</th>
+                  <th class="py-3 px-4">Month Cycle</th>
+                  <th class="py-3 px-4">Sessions</th>
+                  <th class="py-3 px-4">Amount</th>
+                  <th class="py-3 px-4">Method</th>
+                  <th class="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="staff-payouts-tbody" class="divide-y divide-slate-100 font-mono">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div>
+              <h4 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+                <i data-lucide="landmark" class="w-5 h-5 text-emerald-600"></i>
+                <span>Salary Account &amp; Profile</span>
+              </h4>
+              <p class="text-xs text-slate-500">Direct bank deposit handled by EEYES Payroll Division.</p>
+            </div>
+
+            <!-- Bank Details Box -->
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Account Holder:</span>
+                <strong id="staff-bank-holder" class="text-slate-800">Midhilaj P. S.</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Bank Name:</span>
+                <strong id="staff-bank-name" class="text-slate-800">State Bank of India</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Account No:</span>
+                <strong id="staff-bank-ac" class="font-mono text-slate-800">•••• •••• 6789</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">IFSC Code:</span>
+                <strong id="staff-bank-ifsc" class="font-mono text-slate-800">SBIN0004561</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Branch:</span>
+                <strong id="staff-bank-branch" class="text-slate-800">Thodupuzha</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">UPI ID:</span>
+                <strong id="staff-bank-upi" class="font-mono text-emerald-700">8590987327@okaxis</strong>
+              </div>
+            </div>
+
+            <!-- Residential Address Box -->
+            <div class="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-1.5 text-xs">
+              <div class="flex items-center gap-1.5 font-bold text-emerald-950 mb-1">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-700"></i>
+                <span>Residential Address</span>
+              </div>
+              <div id="staff-address-display" class="text-slate-700 leading-relaxed font-medium">
+                Poovathummoottil House, Udumbannur, Karimannoor P.O., Idukki, Kerala - 685595
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 text-[11px] text-slate-400">
+            For payroll inquiries or salary slips, contact SIMMATHS accounts at <a href="mailto:simmathskerala@gmail.com" class="text-emerald-700 font-bold underline">simmathskerala@gmail.com</a>.
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- =========================================================================
+         SECTION B: ADMIN CONTROL DASHBOARD VIEW
+         ========================================================================= -->
+    <div id="admin-view" class="hidden space-y-8">
+      
+      <!-- Admin Header Banner -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-green-200 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider mb-2">
+            <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Admin &amp; Faculty Control Center</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black font-heading text-slate-900">SIMMATHS Operations &amp; Batch Engine</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Manage students, automate Google Meet links 15 minutes before class, monitor fee expirations, and track revenue.
+          </p>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button onclick="openAddStudentModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>+ Add Student</span>
+          </button>
+          <button onclick="trigger15MinBroadcastSimulation()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition flex items-center gap-2">
+            <i data-lucide="send" class="w-4 h-4 text-emerald-400"></i>
+            <span>Simulate 15-Min Meet Dispatch</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Metric Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Enrolled</div>
+            <div id="admin-total-students" class="text-2xl font-black text-slate-900 mt-1">4 Students</div>
+            <div class="text-[11px] text-emerald-600 mt-1 font-semibold">Active in 4 Batches</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <i data-lucide="users" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Active Status</div>
+            <div id="admin-active-students" class="text-2xl font-black text-emerald-600 mt-1">2 Active</div>
+            <div class="text-[11px] text-slate-500 mt-1">Receiving Meet links</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-green-50 flex items-center justify-center text-green-600">
+            <i data-lucide="check-circle" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Due / Suspended</div>
+            <div id="admin-due-students" class="text-2xl font-black text-amber-600 mt-1">2 Action Req.</div>
+            <div id="admin-due-subtext" class="text-[11px] text-red-500 mt-1">1 Suspended, 1 Due soon</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-green-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Monthly Revenue</div>
+            <div id="admin-revenue-total" class="text-2xl font-black text-slate-900 mt-1">₹6,500</div>
+            <div class="text-[11px] text-emerald-700 mt-1 font-semibold">November 2026 Cycle</div>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
+            <i data-lucide="indian-rupee" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 15-Minute Google Meet Dispatcher Bar -->
+      <div class="p-6 rounded-3xl bg-gradient-to-r from-emerald-950 via-green-950 to-slate-900 text-white shadow-xl border border-emerald-800 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>CRON ENGINE: 15-MINUTE CLASS LINK SCANNER</span>
+          </div>
+          <h4 class="text-lg sm:text-xl font-bold font-heading">Auto-Dispatches Google Meet Link to Registered Email &amp; WhatsApp</h4>
+          <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+            The automated scheduler continuously matches current server time with batch schedules. 15 minutes before session kickoff, it triggers WhatsApp and Email links to all active fee-paid students. Expired students are blocked automatically.
+          </p>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/20 text-center shrink-0">
+          <div class="text-[10px] uppercase font-bold text-emerald-300">Next Upcoming Batch</div>
+          <div class="text-base font-bold text-white mt-0.5">Class 10 CBSE (7:00 PM)</div>
+          <div class="text-xs font-mono font-bold text-amber-300 mt-0.5">Link auto-dispatches at 6:45 PM</div>
+        </div>
+      </div>
+
+      <!-- Admin Navigation Sub-Tabs -->
+      <div class="flex items-center gap-2 border-b border-green-200 pb-3 overflow-x-auto">
+        <button onclick="switchAdminTab('students')" id="admin-tab-students-btn" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-600 text-white shadow-sm shrink-0">
+          👥 Students &amp; Fee Status
+        </button>
+        <button onclick="switchAdminTab('batches')" id="admin-tab-batches-btn" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-700 hover:bg-green-50 border border-green-200 shrink-0">
+          📅 Batches &amp; Google Meet URLs
+        </button>
+        <button onclick="switchAdminTab('credentials')" id="admin-tab-credentials-btn" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-700 hover:bg-green-50 border border-green-200 shrink-0">
+          🔑 User Passwords &amp; Credentials
+        </button>
+        <button onclick="switchAdminTab('payroll')" id="admin-tab-payroll-btn" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-700 hover:bg-green-50 border border-green-200 shrink-0">
+          💰 Staff Salaries &amp; Payroll
+        </button>
+        <button onclick="switchAdminTab('alerts')" id="admin-tab-alerts-btn" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-700 hover:bg-green-50 border border-green-200 shrink-0">
+          🔔 Notification &amp; Dispatch Log
+        </button>
+        <button onclick="switchAdminTab('cloud')" id="admin-tab-cloud-btn" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-700 hover:bg-green-50 border border-green-200 shrink-0">
+          ☁️ Google Drive &amp; Cloud Database
+        </button>
+      </div>
+
+      <!-- TAB 1: STUDENTS MANAGEMENT -->
+      <div id="admin-subtab-students" class="admin-subtab space-y-4">
+        
+        <!-- Filter Controls with Search, Batch Dropdown & Status -->
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+            <input type="text" id="admin-student-search" placeholder="Search by name, phone or ID..." class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs w-full sm:w-64 outline-none focus:border-emerald-500 bg-white">
+            <select id="admin-batch-filter" onchange="filterStudentsByBatch(this.value)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-white outline-none focus:border-emerald-500 w-full sm:w-auto">
+              <option value="ALL">All Batches (All Students)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span class="text-slate-400">Status:</span>
+            <button onclick="filterStudents('ALL')" class="student-filter-pill px-3 py-1.5 rounded-lg bg-emerald-600 text-white">ALL</button>
+            <button onclick="filterStudents('ACTIVE')" class="student-filter-pill px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700">ACTIVE</button>
+            <button onclick="filterStudents('DUE_SOON')" class="student-filter-pill px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700">DUE SOON</button>
+            <button onclick="filterStudents('SUSPENDED')" class="student-filter-pill px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700">SUSPENDED</button>
+          </div>
+        </div>
+
+        <!-- Students Table -->
+        <div class="bg-white rounded-3xl shadow-sm border border-green-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-3.5 px-4">Student</th>
+                  <th class="py-3.5 px-4">Enrolled Batch</th>
+                  <th class="py-3.5 px-4">Monthly Fee</th>
+                  <th class="py-3.5 px-4">Valid Until</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-4">Meet Access</th>
+                  <th class="py-3.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-students-tbody" class="divide-y divide-slate-100">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: BATCHES & MEET URLs -->
+      <div id="admin-subtab-batches" class="admin-subtab hidden space-y-6">
+        
+        <!-- Batch Control Header -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-green-200 shadow-sm">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 mb-1">
+              <i data-lucide="layers" class="w-3 h-3 text-emerald-600"></i>
+              <span>Batch Capacity &amp; Fee Management</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Separate Batches, Custom Fees &amp; Seat Limits</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Set max seats per batch (e.g. 15 students), custom monthly fees, faculty, and live Google Meet rooms.
+            </p>
+          </div>
+
+          <button onclick="openAddBatchModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center gap-2 shrink-0">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>+ Create New Batch</span>
+          </button>
+        </div>
+
+        <!-- Super Admin Master Live Classroom Monitor Card -->
+        <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 rounded-3xl p-6 text-white shadow-xl border border-emerald-500/30 space-y-4">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 mb-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Surveillance &amp; Live Quality Audit</span>
+              </div>
+              <h3 class="text-lg font-black font-heading text-white">Super Admin Omni-Classroom Live Monitor</h3>
+              <p class="text-xs text-emerald-200/80 mt-0.5">
+                Join and supervise ANY batch session in real-time. Unrestricted observer access across all teachers and student rooms.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold text-emerald-300 bg-white/10 px-3 py-1.5 rounded-xl border border-white/15">
+                Role: Master Supervisor (Zero Restrictions)
+              </span>
+            </div>
+          </div>
+
+          <!-- Quick Live Observer Launch Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2" id="admin-live-observer-grid">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="admin-batches-grid">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 3: NOTIFICATION & DISPATCH LOG -->
+      <div id="admin-subtab-alerts" class="admin-subtab hidden space-y-4">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-green-200">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="font-bold text-slate-900 text-sm">Automated Link &amp; Warning Broadcast Log</h4>
+            <span class="text-xs text-slate-400">Real-time simulation history</span>
+          </div>
+          <div class="space-y-3" id="admin-alerts-log-container">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: STAFF SALARIES & PAYROLL -->
+      <div id="admin-subtab-payroll" class="admin-subtab hidden space-y-6">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-green-200 space-y-5">
+          
+          <!-- Top Header Strip with Add Staff and 5-min alert triggers -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300 mb-1">
+                <i data-lucide="users" class="w-3 h-3 text-emerald-700"></i>
+                <span>Faculty Profiles, Bank Accounts &amp; 5-Min Class Alerts</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-base">Faculty Directory, Payroll &amp; Session Schedules</h4>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Manage residential addresses, salary bank accounts, assigned batches, and dispatch 5-minute pre-class reminders directly to teachers.
+              </p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="triggerAuto5MinTeacherAlerts()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="bell" class="w-4 h-4"></i>
+                <span>🔔 Dispatch 5-Min Alerts to Teachers</span>
+              </button>
+              <button onclick="openAddStaffModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>+ Add New Faculty / Staff</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Comprehensive Faculty Table -->
+          <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4">Faculty Member</th>
+                  <th class="py-3 px-4">Residential Address</th>
+                  <th class="py-3 px-4">Bank Account &amp; UPI</th>
+                  <th class="py-3 px-4">Allocated Batches</th>
+                  <th class="py-3 px-4">Remuneration</th>
+                  <th class="py-3 px-4">Conducted</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-center">Faculty Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-payroll-tbody" class="divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Explanatory note -->
+          <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>Click <strong>[🔔 5-Min Alert]</strong> on any faculty member to send an instant pre-class kickoff WhatsApp notification with their Google Meet link.</span>
+            </div>
+            <span class="font-bold text-emerald-800">EEYES Academic Administration</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 5: USER CREDENTIALS & PASSWORD MANAGEMENT -->
+      <div id="admin-subtab-credentials" class="admin-subtab hidden space-y-6">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-green-200 shadow-sm">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 mb-1">
+              <i data-lucide="key" class="w-3 h-3 text-amber-700"></i>
+              <span>Super Admin Credential &amp; Access Control</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">User IDs, Passwords &amp; Recovery Management</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Monitor, reset and re-issue login credentials for all students and faculty members. If any student or teacher forgets their password, edit or reset it instantly below.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+              <span>Master Access Active</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Search and Role Filter -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+          <div class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+            <input type="text" id="admin-cred-search" oninput="renderAdminCredentialsTable()" placeholder="Search by name, ID or phone..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-full sm:w-64 outline-none focus:border-emerald-500 bg-white">
+            <select id="admin-cred-filter" onchange="renderAdminCredentialsTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-white outline-none focus:border-emerald-500 w-full sm:w-auto">
+              <option value="ALL">All Users (Students + Staff)</option>
+              <option value="STUDENTS">Students Only</option>
+              <option value="STAFF">Faculty / Staff Only</option>
+            </select>
+          </div>
+          <div class="text-xs text-slate-500 font-medium">
+            Total Credentials Tracked: <strong id="admin-cred-total-count" class="text-slate-900 font-bold">0 Accounts</strong>
+          </div>
+        </div>
+
+        <!-- Credentials Table -->
+        <div class="bg-white rounded-3xl shadow-sm border border-green-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-3.5 px-4">Role &amp; Badge</th>
+                  <th class="py-3.5 px-4">User Name</th>
+                  <th class="py-3.5 px-4">User ID (Login ID)</th>
+                  <th class="py-3.5 px-4">Assigned Batch / Role</th>
+                  <th class="py-3.5 px-4">WhatsApp / Phone</th>
+                  <th class="py-3.5 px-4">Current Password</th>
+                  <th class="py-3.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-credentials-tbody" class="divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: GOOGLE DRIVE & CLOUD DATABASE SYNC -->
+      <div id="admin-subtab-cloud" class="admin-subtab hidden space-y-6">
+        
+        <!-- Header Card -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-green-200 shadow-sm">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-300 mb-1">
+              <i data-lucide="cloud" class="w-3 h-3 text-blue-600"></i>
+              <span>1 TB Google Drive Database Connector</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Google Drive &amp; Google Sheets Cloud Database</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Store and sync all student records, fee receipts, and faculty payroll directly to your 1 TB Google Drive via Google Apps Script ($0/month, zero maintenance).
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="cloud-sync-status-badge" class="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Local Database Active</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- API Connector & Live Sync Controls -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- Left Column: Web App Endpoint Connector -->
+          <div class="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="link" class="w-4 h-4 text-emerald-600"></i>
+              <span>Google Apps Script Web App Endpoint</span>
+            </h4>
+            <p class="text-xs text-slate-500">
+              Paste your Google Apps Script Web App URL below to enable automated real-time syncing of student data, attendance, and fee receipts to your Google Drive spreadsheet.
+            </p>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-bold text-slate-700">Google Apps Script Web App URL:</label>
+              <div class="flex gap-2">
+                <input type="url" id="google-sheet-api-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-emerald-500 bg-white">
+                <button onclick="saveGoogleApiUrl()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition shrink-0">
+                  Save URL
+                </button>
+              </div>
+            </div>
+
+            <!-- Sync Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <button onclick="syncDataToGoogleDrive()" class="py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>Sync All Data to Google Drive</span>
+              </button>
+              <button onclick="pullDataFromGoogleDrive()" class="py-3 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-xs transition flex items-center justify-center gap-2">
+                <i data-lucide="download-cloud" class="w-4 h-4 text-emerald-600"></i>
+                <span>Pull Latest from Google Drive</span>
+              </button>
+            </div>
+
+            <!-- Manual Backup / Restore -->
+            <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Direct File Backup (JSON Format)</div>
+                <div class="text-[11px] text-slate-500">Download the entire database to store as a backup in your 1 TB Google Drive.</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="exportDatabaseFile()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Export Backup</span>
+                </button>
+                <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Restore File</span>
+                  <input type="file" id="import-db-file" accept=".json" onchange="importDatabaseFile(event)" class="hidden">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Step-by-Step Google Drive Setup Guide -->
+          <div class="bg-gradient-to-br from-slate-900 to-emerald-950 text-white rounded-3xl p-6 shadow-sm border border-emerald-500/20 space-y-4">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <i data-lucide="info" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h5 class="font-bold text-xs text-white">Google Drive 1 TB Setup</h5>
+                <div class="text-[10px] text-emerald-300">How to connect in 2 minutes</div>
+              </div>
+            </div>
+
+            <div class="space-y-3 text-[11px] text-slate-300 leading-relaxed">
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <span>Open your Google Drive and create a new <strong>Google Sheet</strong> named <code>SIMMATHS_DATABASE</code>.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <span>In the menu, click <strong>Extensions &gt; Apps Script</strong>.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <span>Paste the script from <code>google-apps-script-backend.js</code> (included in your project).</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-black text-[9px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+                <span>Click <strong>Deploy &gt; New deployment</strong>, select <strong>Web App</strong> (Who has access: <em>Anyone</em>), and copy the Web App URL here!</span>
+              </div>
+            </div>
+
+            <div class="p-3 bg-white/10 rounded-2xl border border-white/15 text-[10px] text-emerald-200">
+              💡 <strong>1 TB Storage Benefit:</strong> You can also create a folder in your Google Drive named <em>"SIMMATHS Class Recordings &amp; Notes"</em> and share links directly in batch descriptions!
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- =========================================================================
+       MODALS
+       ========================================================================= -->
+
+  <!-- 1. PAYMENT GATEWAY CHECKOUT MODAL -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200 animate-in fade-in zoom-in duration-200">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-emerald-900 to-green-800 p-6 text-white text-center relative">
+        <button onclick="closePaymentGatewayModal()" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs transition">
+          ✕
+        </button>
+        <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-950 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          Secure Fee Checkout
+        </span>
+        <h3 class="text-2xl font-black font-heading">SIMMATHS Tuition Fee</h3>
+        <p class="text-xs text-emerald-200 mt-1" id="pay-modal-batch-name">Monthly Tuition Renewal</p>
+        <div class="text-3xl font-black font-heading text-white mt-3" id="pay-modal-amount">₹1,500</div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-5">
+        
+        <!-- Payment Mode Selector -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">Select Payment Method:</label>
+          <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+            <button type="button" onclick="selectPayTab('upi')" id="pay-tab-upi" class="py-2.5 px-3 rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-800 text-center">
+              UPI / QR
+            </button>
+            <button type="button" onclick="selectPayTab('card')" id="pay-tab-card" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-center">
+              Debit Card
+            </button>
+            <button type="button" onclick="selectPayTab('nb')" id="pay-tab-nb" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-center">
+              NetBanking
+            </button>
+          </div>
+        </div>
+
+        <!-- UPI / QR View -->
+        <div id="pay-view-upi" class="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-3">
+          <div class="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-slate-300 flex items-center justify-center shadow-inner">
+            <!-- Simulated QR Code SVG -->
+            <svg class="w-full h-full text-slate-900" viewBox="0 0 100 100" fill="currentColor">
+              <path d="M10 10h30v30H10V10zm10 10h10v10H20V20zm40-10h30v30H60V10zm10 10h10v10H70V20zM10 60h30v30H10V60zm10 10h10v10H20V70zm40-10h10v10H60V60zm20 0h10v10H80V60zm-10 10h10v10H70V70zm10 10h10v10H80V80zm-20 0h10v10H60V80zm-10-30h10v10H50V50zm0 20h10v10H50V70zm-20-20h10v10H30V50zm20-20h10v10H50V30zm-20 0h10v10H30V30z"/>
+            </svg>
+          </div>
+          <div class="text-[11px] font-bold text-slate-600">Scan via GPay, PhonePe, Paytm, or BHIM UPI</div>
+          <div class="text-[10px] font-mono text-emerald-800 font-bold bg-emerald-50 py-1 px-2 rounded-lg border border-emerald-200 inline-block">
+            UPI ID: simmaths.eeyes@upi
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button onclick="processFeePayment()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-black text-sm shadow-lg shadow-green-600/25 transition">
+          Confirm Payment &amp; Extend Validity (+30 Days)
+        </button>
+
+        <div class="text-[10px] text-center text-slate-400">
+          🔒 256-Bit Encrypted &bull; Instant Receipt Generated &bull; EEYES EXPORTS AND IMPORTS LLP
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 2. ADD STUDENT MODAL -->
+  <div id="add-student-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200">
+      
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4 text-emerald-600"></i>
+          <span>Enroll New Student in Batch</span>
+        </h4>
+        <button onclick="closeAddStudentModal()" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <form id="add-student-form" onsubmit="handleCreateStudent(event)" class="p-6 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Student Full Name</label>
+          <input type="text" id="new-st-name" required placeholder="e.g. Rahul Menon" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Phone Number (WhatsApp)</label>
+            <input type="tel" id="new-st-phone" required placeholder="8590987327" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Email Address</label>
+            <input type="email" id="new-st-email" required placeholder="name@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Select Batch / Course</label>
+          <select id="new-st-batch" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 bg-white">
+            <option value="batch-10-cbse">Class 10 CBSE (7:00 PM) - ₹1,500/mo</option>
+            <option value="batch-12-calc">Class 11 &amp; 12 Calculus (8:00 PM) - ₹2,000/mo</option>
+            <option value="batch-speed-maths">Speed Maths &amp; Vedic (6:00 PM) - ₹1,200/mo</option>
+            <option value="batch-psc-govt">Competitive Exams &amp; PSC (8:30 PM) - ₹1,800/mo</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Initial Monthly Fee (₹)</label>
+          <input type="number" id="new-st-fee" value="1500" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition mt-2">
+          Save &amp; Generate Student ID
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- 3. PRINTABLE RECEIPT MODAL -->
+  <div id="receipt-modal" class="fixed inset-0 z-[70] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200">
+      
+      <div class="flex items-center justify-between px-6 py-3.5 border-b border-slate-100 bg-slate-50">
+        <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+          <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+          <span>Official Fee Receipt</span>
+        </span>
+        <button onclick="closeReceiptModal()" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div class="p-6 text-xs space-y-4" id="printable-receipt-content">
+        <!-- Receipt details populated by JS -->
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center gap-1.5">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Print / Save PDF</span>
+        </button>
+        <button onclick="closeReceiptModal()" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200">
+          Done
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 4. BATCH ROSTER & PER-BATCH FEE MANAGER MODAL -->
+  <div id="batch-roster-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200 flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="roster-modal-title" class="text-base font-bold text-slate-900">Batch Name</h3>
+              <span id="roster-modal-grade" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800">Grade</span>
+            </div>
+            <div id="roster-modal-schedule" class="text-xs text-slate-500">Schedule &bull; Faculty</div>
+          </div>
+        </div>
+        <button onclick="closeBatchRosterModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold hover:bg-slate-300 transition">✕</button>
+      </div>
+
+      <!-- Financial & Capacity KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50/70 border-b border-slate-200 text-xs">
+        <div class="bg-white p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Seat Occupancy</span>
+          <div id="roster-modal-capacity" class="text-sm font-black text-slate-900 mt-0.5">12 / 15 Students</div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1.5">
+            <div id="roster-modal-capacity-bar" class="bg-emerald-500 h-full rounded-full" style="width: 80%"></div>
+          </div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Monthly Fee / Student</span>
+          <div id="roster-modal-fee" class="text-sm font-black text-slate-900 mt-0.5">₹1,500 / mo</div>
+          <div class="text-[10px] text-slate-500 mt-1">Per Enrolled Student</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Collected This Cycle</span>
+          <div id="roster-modal-collected" class="text-sm font-black text-emerald-700 mt-0.5">₹15,000</div>
+          <div class="text-[10px] text-emerald-600 mt-1" id="roster-modal-active-count">10 Paid Students</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Overdue / Pending</span>
+          <div id="roster-modal-pending" class="text-sm font-black text-rose-600 mt-0.5">₹3,000</div>
+          <div class="text-[10px] text-rose-600 mt-1" id="roster-modal-overdue-count">2 Suspended/Due</div>
+        </div>
+      </div>
+
+      <!-- Batch Quick Action Bar -->
+      <div class="px-6 py-3 bg-emerald-50/50 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="roster-btn-dispatch-meet" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="send" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Send 15-Min Meet Link</span>
+          </button>
+          <button id="roster-btn-copy-whitelist" onclick="copyBatchWhitelistFromRoster()" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold transition flex items-center gap-1.5 border border-slate-300 shadow-sm" title="Copy all registered emails in this batch to paste into Google Calendar/Meet">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Copy Email Whitelist</span>
+          </button>
+          <button onclick="openMeetSecurityGuideModal()" class="px-3.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold transition flex items-center gap-1.5 border border-purple-200" title="Security settings guide to stop link forwarding">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-purple-600"></i>
+            <span>Anti-Piracy Lock</span>
+          </button>
+          <button id="roster-btn-whatsapp-remind" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+            <span>Send WhatsApp Fee Notice</span>
+          </button>
+        </div>
+        <button id="roster-btn-enroll-student" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          <span>+ Enroll Student in this Batch</span>
+        </button>
+      </div>
+
+      <!-- Students Roster Table -->
+      <div class="flex-1 overflow-y-auto p-6">
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-4">Contact</th>
+                <th class="py-3 px-4">Monthly Fee</th>
+                <th class="py-3 px-4">Valid Until</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Fee &amp; Meet Actions</th>
+              </tr>
+            </thead>
+            <tbody id="roster-modal-students-tbody" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+        <div class="text-slate-500 font-medium">Google Meet Room: <strong id="roster-modal-meet-url" class="font-mono text-emerald-800">https://meet.google.com/...</strong></div>
+        <button onclick="closeBatchRosterModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold hover:bg-slate-300 transition">Close</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 5. ADD / EDIT BATCH MODAL -->
+  <div id="add-batch-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200 max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <h4 id="batch-form-title" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
+          <span>Create New Training Batch</span>
+        </h4>
+        <button onclick="closeAddBatchModal()" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <form id="add-batch-form" onsubmit="handleSaveBatch(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="edit-batch-id" value="">
+        
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Batch Title / Course Name</label>
+          <input type="text" id="new-batch-name" required placeholder="e.g. Class 9 ICSE - Foundation Maths" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Target Grade / Level</label>
+            <input type="text" id="new-batch-grade" required placeholder="e.g. Class 9 (ICSE)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Seat Limit / Capacity (Students)</label>
+            <input type="number" id="new-batch-capacity" value="15" min="1" max="100" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Monthly Fee (₹ / month)</label>
+            <input type="number" id="new-batch-fee" value="1500" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Class Time (24h format)</label>
+            <input type="time" id="new-batch-time" value="19:00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Schedule Days (e.g. Monday, Wednesday, Friday)</label>
+          <input type="text" id="new-batch-days" value="Monday, Wednesday, Friday" required placeholder="Monday, Wednesday, Friday" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Duration (Minutes)</label>
+            <input type="number" id="new-batch-duration" value="60" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Assigned Faculty Mentor</label>
+            <input type="text" id="new-batch-teacher" value="Senior Faculty (SIMMATHS)" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Google Meet Classroom URL</label>
+          <input type="url" id="new-batch-meet" required value="https://meet.google.com/sim-math-room" placeholder="https://meet.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Curriculum Focus / Topics Covered</label>
+          <textarea id="new-batch-desc" rows="2" placeholder="Brief topics, e.g. Polynomials, Coordinate Geometry, Trigonometry..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition">
+          Save Batch &amp; Setup Google Meet Schedule
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- 6. RECORD OFFLINE / CASH FEE PAYMENT MODAL -->
+  <div id="record-offline-fee-modal" class="fixed inset-0 z-[60] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-sm w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200">
+      
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+          <span>Record Student Fee Payment</span>
+        </h4>
+        <button onclick="closeRecordOfflineFeeModal()" class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <form id="record-fee-form" onsubmit="handleRecordFeeSubmit(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="fee-record-student-id" value="">
+
+        <div>
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Student:</span>
+          <strong id="fee-record-student-name" class="text-slate-900 text-sm block">Student Name</strong>
+          <div id="fee-record-student-batch" class="text-slate-500 text-xs">Batch Name</div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Amount Collected (₹)</label>
+          <input type="number" id="fee-record-amount" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono font-bold">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Payment Method</label>
+          <select id="fee-record-method" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 bg-white">
+            <option value="Cash / Direct">Cash / Direct</option>
+            <option value="GPay / PhonePe / UPI">GPay / PhonePe / UPI</option>
+            <option value="Bank NEFT / IMPS">Bank NEFT / IMPS</option>
+            <option value="Cheque / DD">Cheque / DD</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition">
+          Confirm &amp; Extend Validity (+30 Days)
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- 7. USER / ROLE LOGIN MODAL (Student, Staff, Admin) -->
+  <div id="login-modal" class="fixed inset-0 z-[80] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200 animate-in fade-in zoom-in duration-200">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-950 p-6 text-white text-center relative">
+        <button onclick="closeLoginModal()" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs transition">
+          ✕
+        </button>
+        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-2 border border-emerald-500/30">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Secure Portal Access</span>
+        </div>
+        <h3 class="text-2xl font-black font-heading">SIMMATHS Portal Login</h3>
+        <p class="text-xs text-emerald-200/80 mt-1">Select account type to access classes, results or faculty register</p>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        
+        <!-- Role Tabs -->
+        <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-xl text-center font-bold">
+          <button type="button" onclick="selectLoginTab('student')" id="login-tab-student" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">
+            🎓 Student
+          </button>
+          <button type="button" onclick="selectLoginTab('staff')" id="login-tab-staff" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            👨‍🏫 Staff
+          </button>
+          <button type="button" onclick="selectLoginTab('admin')" id="login-tab-admin" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            🛡️ Admin
+          </button>
+        </div>
+
+        <form id="portal-login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1" id="login-id-label">Student ID or Registered Phone</label>
+            <input type="text" id="login-id-input" value="SIM-101" required placeholder="e.g. SIM-101 or 8590987327" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block font-bold text-slate-700">Password</label>
+              <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline">
+                Forgot Password?
+              </button>
+            </div>
+            <div class="relative">
+              <input type="password" id="login-pass-input" value="sim" required placeholder="Enter your password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 pr-10">
+              <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs">
+                👁️
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error-msg" class="hidden p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold"></div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-extrabold text-sm shadow-md transition mt-2">
+            Sign In to Portal →
+          </button>
+        </form>
+
+        <!-- Secure Login Footer Notice -->
+        <div class="pt-3 border-t border-slate-100 text-center text-[10px] text-slate-400">
+          🔒 256-Bit Encrypted Authentication &bull; EEYES EXPORTS AND IMPORTS LLP
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 7A. FORGOT PASSWORD & RECOVERY MODAL -->
+  <div id="forgot-password-modal" class="fixed inset-0 z-[85] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-emerald-200 animate-in fade-in zoom-in duration-200">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-950 p-6 text-white text-center relative">
+        <button onclick="closeForgotPasswordModal()" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs transition">
+          ✕
+        </button>
+        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-2 border border-emerald-500/30">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span>Credential Assistance</span>
+        </div>
+        <h3 class="text-xl font-black font-heading">Password Recovery</h3>
+        <p class="text-xs text-emerald-200/80 mt-1">Recover or reset your SIMMATHS account password</p>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Enter your User ID or Registered Phone / Email</label>
+          <div class="flex gap-2">
+            <input type="text" id="forgot-id-input" placeholder="e.g. SIM-101 or 8590987327" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono text-xs">
+            <button type="button" onclick="searchForgotPasswordAccount()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition whitespace-nowrap">
+              Find Account
+            </button>
+          </div>
+        </div>
+
+        <!-- Result container -->
+        <div id="forgot-result-box" class="hidden p-4 rounded-2xl border transition-all">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+          <div class="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Administrator Password Policy</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            The Super Admin monitors all passwords in real-time. If you forgot your password, you can also contact the SIMMATHS helpdesk directly or request an instant reset via WhatsApp.
+          </p>
+          <a href="https://wa.me/918590987327?text=Hello%20SIMMATHS%20Admin,%20I%20forgot%20my%20password.%20Please%20assist%20me%20with%20resetting%20my%20credentials." target="_blank" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Contact Admin on WhatsApp (8590987327)</span>
+          </a>
+        </div>
+
+        <button type="button" onclick="backToLoginFromForgot()" class="w-full py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition">
+          &larr; Back to Sign In
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 7B. ADMIN EDIT / RESET PASSWORD MODAL -->
+  <div id="admin-edit-password-modal" class="fixed inset-0 z-[85] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-amber-200 animate-in fade-in zoom-in duration-200">
+      
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-slate-900 to-amber-950 p-6 text-white text-center relative">
+        <button onclick="closeEditUserPasswordModal()" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-xs transition">
+          ✕
+        </button>
+        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2 border border-amber-500/30">
+          <i data-lucide="key" class="w-3.5 h-3.5"></i>
+          <span>Super Admin Password Override</span>
+        </div>
+        <h3 class="text-xl font-black font-heading">Edit / Reset Password</h3>
+        <p class="text-xs text-amber-200/80 mt-1" id="edit-pwd-user-desc">Update credentials for user</p>
+      </div>
+
+      <form id="admin-edit-pwd-form" onsubmit="saveUserPasswordChange(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="edit-pwd-user-type">
+        <input type="hidden" id="edit-pwd-user-id">
+
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+          <div class="text-[11px] text-slate-500">Account:</div>
+          <div class="text-sm font-bold text-slate-900" id="edit-pwd-user-name">Arjun Krishna</div>
+          <div class="text-xs font-mono text-emerald-700 font-bold" id="edit-pwd-user-id-display">SIM-101</div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">New Password</label>
+          <div class="flex gap-2">
+            <input type="text" id="edit-pwd-new-pass" required placeholder="Enter new password" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-amber-500 font-mono text-sm">
+            <button type="button" onclick="generateRandomPassword()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition whitespace-nowrap">
+              🎲 Random
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition">
+          Save &amp; Update Password &rarr;
+        </button>
+
+        <div id="edit-pwd-wa-container" class="hidden pt-2 border-t border-slate-100">
+          <a id="edit-pwd-wa-link" href="#" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+            <span>Send New Password via WhatsApp</span>
+          </a>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- 7. GOOGLE MEET ANTI-PIRACY & EMAIL WHITELIST SECURITY MODAL -->
+  <div id="meet-security-guide-modal" class="fixed inset-0 z-[90] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-purple-200 flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-purple-100 bg-purple-50/70">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-md">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Google Meet Anti-Piracy &amp; Access Lock Guide</h3>
+            <div class="text-xs text-purple-700 font-medium">Security settings to prevent link sharing and restrict classroom access to verified emails</div>
+          </div>
+        </div>
+        <button onclick="closeMeetSecurityGuideModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-bold hover:bg-slate-300 transition">✕</button>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-6 overflow-y-auto space-y-5 text-xs text-slate-600 leading-relaxed">
+        
+        <!-- The Problem & Solution Overview -->
+        <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
+          <div class="font-bold text-amber-950 flex items-center gap-2 mb-1">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <span>The Risk: What if an enrolled student forwards the Google Meet link to an outsider?</span>
+          </div>
+          <p class="text-slate-700 text-[11px]">
+            If a student forwards their Google Meet link to an un-enrolled friend, that outsider might attempt to join the class. Google Meet's <strong>"Email Whitelist &amp; Host Controls"</strong> prevent unauthorized access completely.
+          </p>
+        </div>
+
+        <!-- 3 Simple Steps Checklist -->
+        <div class="space-y-3">
+          <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+            <span>3-Step Protection Plan:</span>
+          </div>
+
+          <!-- Step 1 -->
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-start gap-3.5">
+            <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-black flex items-center justify-center shrink-0 text-xs">
+              1
+            </div>
+            <div>
+              <strong class="text-slate-900 font-bold block mb-1">Add Enrolled Student Emails to Google Meet (Guest Whitelist)</strong>
+              <p class="text-[11px] text-slate-600 mb-2">
+                Click the <strong>"Copy Email Whitelist"</strong> button in our portal to copy all enrolled student emails with 1 click. When scheduling your class in Google Calendar or Google Meet, paste these emails into the <strong>"Add Guests"</strong> box.
+              </p>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-mono text-[10px] font-bold">
+                <i data-lucide="copy" class="w-3 h-3 text-emerald-700"></i>
+                <span>One-Click Whitelist Export Available in Portal</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-start gap-3.5">
+            <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-black flex items-center justify-center shrink-0 text-xs">
+              2
+            </div>
+            <div>
+              <strong class="text-slate-900 font-bold block mb-1">Turn ON "Host Management" &amp; Turn OFF "Quick Access"</strong>
+              <p class="text-[11px] text-slate-600">
+                When starting Google Meet, click the <strong>Host Controls icon (blue shield 🛡️)</strong> in the bottom bar. Turn <strong>"Quick Access" OFF</strong> (or set Meeting Access to <strong>"Restricted"</strong>).
+              </p>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-start gap-3.5">
+            <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-black flex items-center justify-center shrink-0 text-xs">
+              3
+            </div>
+            <div>
+              <strong class="text-slate-900 font-bold block mb-1">Result: Outsiders Are Automatically Blocked!</strong>
+              <p class="text-[11px] text-slate-600">
+                Only the enrolled students signing in with their invited Google account will enter directly. Any outsider with a forwarded link will be blocked by Google Meet (<strong>"You can't join this meeting"</strong>) or flagged as an external knock (<strong>"Ask to join"</strong>), which the faculty will reject (<strong>Deny Entry</strong>).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Institutional Email (Google Workspace) Upgrade Note -->
+        <div class="p-4 bg-purple-50/60 border border-purple-200 rounded-2xl flex items-start gap-3">
+          <i data-lucide="sparkles" class="w-5 h-5 text-purple-600 shrink-0 mt-0.5"></i>
+          <div>
+            <strong class="text-purple-950 font-bold block mb-1">100% Foolproof Option: Custom Institute Emails (`@simmaths.in`)</strong>
+            <p class="text-[11px] text-purple-900">
+              When using Google Workspace with custom student emails (e.g. `arjun@simmaths.in`), setting Google Meet to <strong>"Only people within SIMMATHS can join"</strong> makes it technically impossible for anyone outside the domain to enter, even with the link.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+        <span class="text-slate-500 font-medium">SIMMATHS Classroom Anti-Piracy Architecture</span>
+        <button onclick="closeMeetSecurityGuideModal()" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition shadow-sm">
+          Got It
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 8. IN-APP SECURE LIVE CLASSROOM MODAL (ZERO-LEAKAGE WEBRTC CLASSROOM) -->
+  <div id="in-app-classroom-modal" class="fixed inset-0 z-[100] hidden bg-slate-950/95 backdrop-blur-md flex flex-col">
+    <!-- Top Classroom Security Header -->
+    <div class="px-6 py-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-white shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold">
+          <i data-lucide="video" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="classroom-modal-title" class="text-sm font-bold text-white">Class 10 CBSE - Board Maths Mastery</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-slate-950 uppercase tracking-wider">In-App Secure</span>
+          </div>
+          <div class="text-[11px] text-emerald-300 font-mono flex items-center gap-2 mt-0.5">
+            <span>🔒 Session Token Verified</span>
+            <span>&bull;</span>
+            <span id="classroom-modal-headcount">Enrolled Roster: 5 Students</span>
+            <span>&bull;</span>
+            <span class="text-slate-400">External Links: Disabled</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-300">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          <span>Anti-Piracy Gatekeeper Active</span>
+        </div>
+        <button onclick="closeInAppClassroom()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+          <i data-lucide="phone-off" class="w-4 h-4"></i>
+          <span>Leave Classroom</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Classroom Iframe Container -->
+    <div class="flex-1 w-full h-full relative bg-slate-950">
+      <iframe id="in-app-classroom-iframe" src="about:blank" allow="camera; microphone; fullscreen; display-capture; autoplay" class="w-full h-full border-0"></iframe>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>&copy; 2026 SIMMATHS &bull; EEYES EXPORTS AND IMPORTS LLP. All rights reserved.</div>
+      <div class="flex items-center gap-4 text-emerald-700 font-semibold">
+        <a href="tel:8590987327">Call: 8590987327</a>
+        <span>&bull;</span>
+        <a href="mailto:simmathskerala@gmail.com">simmathskerala@gmail.com</a>
+        <span>&bull;</span>
+        <a href="index.html">Main Website</a>
+      </div>
+    </div>
+  </footer>
+
+    <!-- 9. ADD / EDIT FACULTY PROFILE & BANK DETAILS MODAL -->
+  <div id="staff-profile-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-green-200 flex flex-col max-h-[92vh]">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 id="staff-modal-title" class="text-sm font-bold text-slate-900">Add New Faculty / Staff Member</h4>
+            <p class="text-[11px] text-slate-500">Configure personal information, residential address, bank account &amp; batch schedule.</p>
+          </div>
+        </div>
+        <button onclick="closeStaffModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold hover:bg-slate-300 transition">✕</button>
+      </div>
+
+      <!-- Form Body with Scrolling -->
+      <form id="staff-profile-form" onsubmit="saveStaffProfile(event)" class="p-6 space-y-6 text-xs overflow-y-auto">
+        <input type="hidden" id="staff-modal-id">
+
+        <!-- Section 1: Basic & Contact Details -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 pb-1 border-b border-slate-100 font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Personal &amp; Contact Details</span>
+          </div>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Faculty Full Name *</label>
+              <input type="text" id="staff-modal-name" required placeholder="e.g. Midhilaj P. S." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-medium">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Designation / Role *</label>
+              <input type="text" id="staff-modal-designation" required placeholder="e.g. Senior Mathematics Mentor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-medium">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Phone Number (WhatsApp Alerts) *</label>
+              <input type="tel" id="staff-modal-phone" required placeholder="8590987327" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Email Address *</label>
+              <input type="email" id="staff-modal-email" required placeholder="mentor@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Portal Login Username *</label>
+              <input type="text" id="staff-modal-username" required placeholder="e.g. midhilaj" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono bg-white">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Portal Login Password *</label>
+              <input type="text" id="staff-modal-password" required placeholder="e.g. sim" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono bg-white">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Residential / Communication Address -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 pb-1 border-b border-slate-100 font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Residential Address Details</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">House Name / Flat / Building *</label>
+              <input type="text" id="staff-modal-house" required placeholder="e.g. Poovathummoottil House" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Street / Locality / Place *</label>
+              <input type="text" id="staff-modal-locality" required placeholder="e.g. Udumbannur" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Post Office (P.O.) *</label>
+              <input type="text" id="staff-modal-po" required placeholder="e.g. Karimannoor P.O." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">District *</label>
+              <input type="text" id="staff-modal-district" required placeholder="e.g. Idukki" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">PIN Code *</label>
+              <input type="text" id="staff-modal-pincode" required placeholder="685595" maxlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Bank Account Details for Salary Disbarment -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 pb-1 border-b border-slate-100 font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+            <i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Bank Account Details for Salary Disbursement</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Account Holder Name *</label>
+              <input type="text" id="staff-modal-acc-holder" required placeholder="e.g. Midhilaj P. S." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-medium">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Bank Name *</label>
+              <input type="text" id="staff-modal-bank-name" required placeholder="e.g. State Bank of India (SBI)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-medium">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Bank Account Number *</label>
+              <input type="text" id="staff-modal-acc-no" required placeholder="e.g. 98210023456789" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono font-bold">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">IFSC Code *</label>
+              <input type="text" id="staff-modal-ifsc" required placeholder="e.g. SBIN0004561" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono font-bold uppercase">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Branch Name *</label>
+              <input type="text" id="staff-modal-branch" required placeholder="e.g. Thodupuzha" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">UPI ID (Google Pay / PhonePe)</label>
+              <input type="text" id="staff-modal-upi" placeholder="e.g. 8590987327@okaxis" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Batch Allocation & Remuneration -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 pb-1 border-b border-slate-100 font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Allocated Batches &amp; Remuneration</span>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-2">Assign Batches to Teacher:</label>
+            <div id="staff-modal-batches-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+              <!-- Checkboxes dynamically populated -->
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Monthly Base Remuneration (₹) *</label>
+              <input type="number" id="staff-modal-salary" required placeholder="35000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono font-bold">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Per-Class Session Rate (₹)</label>
+              <input type="number" id="staff-modal-rate" placeholder="750" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 outline-none focus:border-emerald-500 font-mono font-bold">
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3 shrink-0">
+          <button type="button" onclick="closeStaffModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md hover:shadow-lg transition flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span id="staff-modal-submit-text">Save Faculty Profile &amp; Bank Details</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+<!-- Scripts -->
+  <script src="portal.js"></script>
+</body>
+</html>

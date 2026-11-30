@@ -9,12 +9,16 @@ import http.server
 import socketserver
 import json
 import os
+import sys
 import time
 import threading
 from datetime import datetime, timedelta
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+os.chdir(BASE_DIR)
+
 PORT = 8080
-DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "portal-data.json")
+DATA_FILE = os.path.join(BASE_DIR, "portal-data.json")
 
 def load_data():
     if os.path.exists(DATA_FILE):
@@ -33,13 +37,6 @@ def save_data(data):
         print(f"[ERROR] Could not save {DATA_FILE}: {e}")
 
 def run_15min_dispatcher_job():
-    """
-    Automated Cron Job:
-    1. Checks current time vs batch schedules.
-    2. Checks each student's fee validity (validUntil).
-    3. If validUntil expired, sets status to SUSPENDED, restricts Google Meet link, and logs warning.
-    4. If active and batch starts within 15 mins, logs Google Meet dispatch via Email & WhatsApp.
-    """
     data = load_data()
     if not data:
         return
@@ -57,6 +54,8 @@ def run_15min_dispatcher_job():
                 if valid_date.date() < now.date() and st.get("status") != "SUSPENDED":
                     st["status"] = "SUSPENDED"
                     updated = True
+                    if "dispatchLogs" not in data:
+                        data["dispatchLogs"] = []
                     data["dispatchLogs"].insert(0, {
                         "id": f"LOG-AUTO-{int(time.time())}",
                         "timestamp": time_str,
@@ -83,13 +82,17 @@ def background_cron_loop():
             run_15min_dispatcher_job()
         except Exception as e:
             print(f"[CRON ERROR] {e}")
-        time.sleep(60) # Scan every minute
+        time.sleep(60)
 
 class SimmathsRequestHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=BASE_DIR, **kwargs)
+
     def end_headers(self):
-        # Enable CORS and disable cache for fresh portal data
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+        self.send_header('Pragma', 'no-cache')
+        self.send_header('Expires', '0')
         super().end_headers()
 
     def do_GET(self):
@@ -130,10 +133,11 @@ if __name__ == "__main__":
     cron_thread = threading.Thread(target=background_cron_loop, daemon=True)
     cron_thread.start()
 
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(("", PORT), SimmathsRequestHandler) as httpd:
         print(f"============================================================")
         print(f"SIMMATHS Learning & Fee Engine running on http://localhost:{PORT}/")
+        print(f"Directory: {BASE_DIR}")
         print(f"Portal: http://localhost:{PORT}/portal.html")
         print(f"Main Site: http://localhost:{PORT}/index.html")
         print(f"============================================================")

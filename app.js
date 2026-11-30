@@ -2,7 +2,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   initLucideIcons();
-  initDailyLifeMathCanvas();
+  initLivingMathWaveCanvas();
   initMathHeroCanvas();
   initAiMathLab();
   initTopicFilter();
@@ -28,648 +28,250 @@ function initLucideIcons() {
    0. CINEMATIC AI MATHEMATICAL ENGINE: COMPLEX MATHS IN REAL DAILY LIFE
    ========================================================================== */
 
-let mathSimMode = 'fourier'; // 'fourier' | 'ai' | 'gps'
-let mathSimPaused = false;
-let mathSimTime = 0;
-let mathSimMouse = { x: 0, y: 0, hover: false };
-let mathAutoCycleTimer = null;
-let mathLastUserInteraction = Date.now();
-
-const MATH_MODE_METADATA = {
-  fourier: {
-    icon: '🎧',
-    title: 'How School Trigonometry & Calculus Runs Every WhatsApp Voice Note',
-    desc: "Students often struggle with Euler's formula and complex integrals in school. But every time you send a WhatsApp voice note, stream on Spotify, or use 5G, the Fourier Transform decomposes 44,100 sound vibrations into mathematical harmonic waves in 0.005 seconds!",
-    formula: 'e<sup>iθ</sup> = cos θ + i sin θ &bull; ∫ f(t)e<sup>-iωt</sup>dt',
-    metric: '98.4% Audio Compressed in 0.005s'
-  },
-  ai: {
-    icon: '🧠',
-    title: 'How Multi-Variable Calculus & Derivatives Train Artificial Intelligence',
-    desc: 'Partial derivatives and gradient slopes (∂Loss/∂Weight) are taught as abstract college math. In reality, they are the exact heartbeat of ChatGPT, Face ID unlock, and self-driving cars, adjusting billions of neural weights every second!',
-    formula: '∂Loss/∂Weight &bull; w<sub>t+1</sub> = w<sub>t</sub> - η∇Loss',
-    metric: '120,000 Neural Parameters Optimized/sec'
-  },
-  gps: {
-    icon: '📍',
-    title: 'How Coordinate Geometry & Matrix Graphs Power Google Maps Navigation',
-    desc: 'Whenever you search for a destination on Google Maps, Swiggy, or Uber, Dijkstra graph calculus scans over 250,000 road vectors in 0.04 seconds to compute your fastest, traffic-free route home!',
-    formula: 'min ∑ d(u, v) &bull; Dijkstra Vector Optimization',
-    metric: '250,000 Road Nodes Scanned in 0.042s'
-  }
-};
-
-function switchMathAiMode(mode) {
-  if (!MATH_MODE_METADATA[mode]) return;
-  mathSimMode = mode;
-  mathLastUserInteraction = Date.now();
-
-  // Update Buttons
-  ['fourier', 'ai', 'gps'].forEach(m => {
-    const btn = document.getElementById(`btn-mode-${m}`);
-    if (btn) {
-      if (m === mode) {
-        btn.className = 'px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm';
-      } else {
-        btn.className = 'px-3 py-1.5 rounded-xl font-bold text-[11px] text-slate-400 hover:text-white transition-all flex items-center gap-1.5';
-      }
-    }
-  });
-
-  // Update Metadata Text
-  const data = MATH_MODE_METADATA[mode];
-  const iconEl = document.getElementById('math-icon-badge');
-  if (iconEl) iconEl.innerText = data.icon;
-  const titleEl = document.getElementById('math-story-title');
-  if (titleEl) titleEl.innerText = data.title;
-  const descEl = document.getElementById('math-story-desc');
-  if (descEl) descEl.innerText = data.desc;
-  const formulaEl = document.getElementById('math-formula-tag');
-  if (formulaEl) formulaEl.innerHTML = data.formula;
-  const metricEl = document.getElementById('math-realtime-metric');
-  if (metricEl) metricEl.innerText = data.metric;
-}
-
-function toggleMathAiPause() {
-  mathSimPaused = !mathSimPaused;
-  mathLastUserInteraction = Date.now();
-  const pauseBtn = document.getElementById('btn-mode-pause');
-  const icon = document.getElementById('icon-sim-pause');
-  if (pauseBtn) {
-    if (mathSimPaused) {
-      pauseBtn.classList.add('bg-amber-500/20', 'text-amber-400');
-      pauseBtn.title = 'Resume Live Simulation';
-    } else {
-      pauseBtn.classList.remove('bg-amber-500/20', 'text-amber-400');
-      pauseBtn.title = 'Pause Live Simulation';
-    }
-  }
-}
-
-function initDailyLifeMathCanvas() {
-  const canvas = document.getElementById('daily-life-math-canvas');
+/* ==========================================================================
+   0. LIVING MATHEMATICS OF DAILY LIFE: HARMONIC SOUND WAVES & FIBONACCI
+   Seamlessly integrated with website's light emerald background (No Box)
+   ========================================================================== */
+function initLivingMathWaveCanvas() {
+  const canvas = document.getElementById('living-math-wave-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
 
-  const W = (canvas.width = 850);
-  const H = (canvas.height = 340);
+  let W = (canvas.width = 900);
+  let H = (canvas.height = 240);
+  let time = 0;
 
-  // Mouse & Touch Tracking
+  const mouse = {
+    x: W / 2,
+    y: H / 2,
+    targetX: W / 2,
+    targetY: H / 2,
+    hover: false
+  };
+
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
-    mathSimMouse.x = ((e.clientX - rect.left) / rect.width) * W;
-    mathSimMouse.y = ((e.clientY - rect.top) / rect.height) * H;
-    mathSimMouse.hover = true;
-    mathLastUserInteraction = Date.now();
+    mouse.targetX = ((e.clientX - rect.left) / rect.width) * W;
+    mouse.targetY = ((e.clientY - rect.top) / rect.height) * H;
+    mouse.hover = true;
   });
 
   canvas.addEventListener('mouseleave', () => {
-    mathSimMouse.hover = false;
+    mouse.hover = false;
+    mouse.targetX = W / 2;
+    mouse.targetY = H / 2;
   });
 
-  // Waveform history for Fourier
-  const waveHistory = [];
-  const MAX_WAVE_POINTS = 380;
+  // Floating music/math note pearls
+  const pearls = [];
+  const NUM_PEARLS = 7;
+  for (let i = 0; i < NUM_PEARLS; i++) {
+    pearls.push({
+      xRatio: 0.15 + (i / (NUM_PEARLS - 1)) * 0.7,
+      label: ['f₁', 'sin', '440Hz', 'Φ', 'cos', '880Hz', 'f₃'][i],
+      phase: i * 0.9,
+      size: 4.5 + (i % 3) * 1.5
+    });
+  }
 
-  // GPS graph nodes
-  const gpsNodes = [
-    { x: 90, y: 170, label: 'Start (User)' },
-    { x: 190, y: 100, label: 'A' },
-    { x: 210, y: 240, label: 'B' },
-    { x: 310, y: 80, label: 'C' },
-    { x: 330, y: 180, label: 'D' },
-    { x: 320, y: 270, label: 'E' },
-    { x: 440, y: 110, label: 'F' },
-    { x: 450, y: 220, label: 'G' },
-    { x: 560, y: 90, label: 'H' },
-    { x: 570, y: 190, label: 'I' },
-    { x: 580, y: 280, label: 'J' },
-    { x: 670, y: 130, label: 'K' },
-    { x: 680, y: 230, label: 'L' },
-    { x: 770, y: 170, label: 'Dest (Home)' }
-  ];
-
-  const gpsEdges = [
-    [0, 1], [0, 2], [1, 3], [1, 4], [2, 4], [2, 5],
-    [3, 6], [4, 6], [4, 7], [5, 7],
-    [6, 8], [6, 9], [7, 9], [7, 10],
-    [8, 11], [9, 11], [9, 12], [10, 12],
-    [11, 13], [12, 13]
-  ];
-
-  // Optimal shortest path node sequence: 0 -> 1 -> 4 -> 7 -> 9 -> 11 -> 13
-  const optimalPath = [0, 1, 4, 7, 9, 11, 13];
-
-  // Main Render Loop (60 FPS)
   function render() {
     requestAnimationFrame(render);
-    if (mathSimPaused) return;
 
-    mathSimTime += 0.025;
+    time += 0.02;
 
-    // Auto-cycle modes every 9 seconds if untouched
-    if (Date.now() - mathLastUserInteraction > 9000) {
-      mathLastUserInteraction = Date.now();
-      const order = ['fourier', 'ai', 'gps'];
-      const nextIdx = (order.indexOf(mathSimMode) + 1) % order.length;
-      switchMathAiMode(order[nextIdx]);
-    }
+    // Smooth mouse interpolation
+    mouse.x += (mouse.targetX - mouse.x) * 0.08;
+    mouse.y += (mouse.targetY - mouse.y) * 0.08;
 
-    // Clear with dark cybernetic slate
-    ctx.fillStyle = '#020617';
-    ctx.fillRect(0, 0, W, H);
+    // 100% Transparent clear: blends with background gradient!
+    ctx.clearRect(0, 0, W, H);
 
-    // Subtle background mathematical grid
-    drawCyberGrid(ctx, W, H);
+    const centerY = H / 2;
+    const mouseDy = (mouse.y - centerY) / centerY;
 
-    if (mathSimMode === 'fourier') {
-      renderFourierMode(ctx, W, H, mathSimTime, waveHistory, MAX_WAVE_POINTS, mathSimMouse);
-    } else if (mathSimMode === 'ai') {
-      renderAiNeuralMode(ctx, W, H, mathSimTime, mathSimMouse);
-    } else if (mathSimMode === 'gps') {
-      renderGpsMode(ctx, W, H, mathSimTime, gpsNodes, gpsEdges, optimalPath, mathSimMouse);
+    // 1. Subtle Golden Ratio Fibonacci Spiral in Center
+    drawFibonacciCenterSpiral(ctx, W / 2, centerY, time);
+
+    // 2. Multi-Layer Harmonic Sine Waves
+    // Layer 1: Soft Translucent Base Silk Wave (Deep Emerald)
+    drawSineWaveLayer(ctx, W, H, {
+      amplitude: 26 + mouseDy * 8,
+      frequency: 0.008,
+      phase: time * 1.2,
+      strokeColor: 'rgba(16, 185, 129, 0.35)',
+      fillColor: 'rgba(16, 185, 129, 0.035)',
+      lineWidth: 2.2,
+      glow: true,
+      mouse: mouse
+    });
+
+    // Layer 2: Harmonious 2nd Wave (Vibrant Parrot Green)
+    drawSineWaveLayer(ctx, W, H, {
+      amplitude: 34 - mouseDy * 10,
+      frequency: 0.012,
+      phase: time * 1.8 + 1.2,
+      strokeColor: 'rgba(34, 197, 94, 0.65)',
+      fillColor: 'rgba(34, 197, 94, 0.045)',
+      lineWidth: 2.8,
+      glow: true,
+      mouse: mouse
+    });
+
+    // Layer 3: Crisp Lead Voice Wave (Glowing Mint & Neon Green)
+    const leadWavePoints = drawSineWaveLayer(ctx, W, H, {
+      amplitude: 42 + Math.sin(time * 2) * 6,
+      frequency: 0.015,
+      phase: time * 2.4 + 2.5,
+      strokeColor: 'rgba(16, 185, 129, 0.95)',
+      fillColor: 'rgba(74, 222, 128, 0.075)',
+      lineWidth: 3.2,
+      glow: true,
+      mouse: mouse,
+      returnPoints: true
+    });
+
+    // Layer 4: Shimmering Golden Overtones Chord
+    drawSineWaveLayer(ctx, W, H, {
+      amplitude: 18 + Math.cos(time * 3) * 5,
+      frequency: 0.024,
+      phase: time * 3.2 + 0.5,
+      strokeColor: 'rgba(245, 158, 11, 0.75)',
+      fillColor: 'rgba(251, 191, 36, 0.025)',
+      lineWidth: 1.8,
+      glow: false,
+      mouse: mouse
+    });
+
+    // 3. Floating Mathematical Note Pearls along the Lead Wave
+    if (leadWavePoints && leadWavePoints.length > 0) {
+      drawFloatingWavePearls(ctx, leadWavePoints, pearls, time);
     }
   }
 
   requestAnimationFrame(render);
 }
 
-// Background coordinate grid
-function drawCyberGrid(ctx, W, H) {
-  ctx.strokeStyle = 'rgba(16, 185, 129, 0.05)';
-  ctx.lineWidth = 1;
-  const step = 35;
+// Function to draw fluid sine wave ribbon
+function drawSineWaveLayer(ctx, W, H, opts) {
+  const centerY = H / 2;
+  const points = [];
+
+  ctx.save();
   ctx.beginPath();
-  for (let x = 0; x <= W; x += step) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
+
+  if (opts.glow) {
+    ctx.shadowColor = opts.strokeColor;
+    ctx.shadowBlur = 10;
   }
-  for (let y = 0; y <= H; y += step) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
+
+  ctx.strokeStyle = opts.strokeColor;
+  ctx.lineWidth = opts.lineWidth;
+
+  for (let x = 0; x <= W; x += 3) {
+    // Distance from mouse for fluid ripple
+    const distToMouse = Math.abs(x - opts.mouse.x);
+    const mouseRipple = opts.mouse.hover ? Math.exp(-Math.pow(distToMouse / 120, 2)) * 18 * Math.sin(opts.phase * 2) : 0;
+
+    // Harmonic equation: y = A * sin(kx - wt) + harmonic
+    const y = centerY +
+      Math.sin(x * opts.frequency - opts.phase) * opts.amplitude +
+      Math.sin(x * opts.frequency * 2.2 - opts.phase * 1.5) * (opts.amplitude * 0.3) +
+      mouseRipple;
+
+    points.push({ x, y });
+
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
   }
+
   ctx.stroke();
+
+  // Subtle gradient fill to baseline
+  if (opts.fillColor) {
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fillStyle = opts.fillColor;
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  if (opts.returnPoints) return points;
 }
 
-/* =============================================================================
-   RENDER MODE 1: FOURIER EPICYCLES & AUDIO WAVE DECOMPOSITION
-   ============================================================================= */
-function renderFourierMode(ctx, W, H, t, wave, maxPts, mouse) {
-  const cx = 175;
-  const cy = 150;
-
-  // Perturb frequencies slightly if mouse hovers
-  const mouseInfluence = mouse.hover ? ((mouse.y - cy) / cy) * 0.3 : 0;
-
-  // 4 Chained Epicycles (Harmonics: 1f, 3f, 5f, 7f)
-  const harmonics = [
-    { r: 48, speed: 1.0, color: 'rgba(52, 211, 153, 0.5)' },
-    { r: 24, speed: 3.0 + mouseInfluence, color: 'rgba(16, 185, 129, 0.45)' },
-    { r: 14, speed: 5.0, color: 'rgba(6, 182, 212, 0.4)' },
-    { r: 7, speed: 7.0, color: 'rgba(251, 191, 36, 0.5)' }
-  ];
-
-  let prevX = cx;
-  let prevY = cy;
-
-  for (let i = 0; i < harmonics.length; i++) {
-    const h = harmonics[i];
-    const angle = t * h.speed;
-    const nextX = prevX + h.r * Math.cos(angle);
-    const nextY = prevY + h.r * Math.sin(angle);
-
-    // Draw Epicycle Circle
-    ctx.strokeStyle = h.color;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(prevX, prevY, h.r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Draw Rotating Vector Radius
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(prevX, prevY);
-    ctx.lineTo(nextX, nextY);
-    ctx.stroke();
-
-    // Small Joint Dot
-    ctx.fillStyle = '#10b981';
-    ctx.beginPath();
-    ctx.arc(nextX, nextY, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    prevX = nextX;
-    prevY = nextY;
-  }
-
-  const tipX = prevX;
-  const tipY = prevY;
-
-  // Append tipY to wave history
-  wave.unshift(tipY);
-  if (wave.length > maxPts) wave.pop();
-
-  // Horizontal tracing laser connecting tip to wave start
-  const waveStartX = 340;
-  ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+// Subtle golden spiral in the center
+function drawFibonacciCenterSpiral(ctx, cx, cy, t) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.32)'; // Warm Golden Ratio
+  ctx.lineWidth = 1.3;
   ctx.setLineDash([4, 4]);
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(tipX, tipY);
-  ctx.lineTo(waveStartX, wave[0]);
-  ctx.stroke();
-  ctx.setLineDash([]);
 
-  // Wave origin indicator pulse
-  ctx.shadowColor = '#10b981';
-  ctx.shadowBlur = 14;
-  ctx.fillStyle = '#34d399';
-  ctx.beginPath();
-  ctx.arc(tipX, tipY, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  const phi = 1.6180339887;
+  const rot = t * 0.25;
 
-  // 1. Draw Main Reconstructed Voice Waveform (Glowing Neon)
   ctx.beginPath();
-  ctx.strokeStyle = '#34d399';
-  ctx.lineWidth = 2.4;
-  ctx.shadowColor = 'rgba(52, 211, 153, 0.85)';
-  ctx.shadowBlur = 10;
-
-  for (let i = 0; i < wave.length; i++) {
-    const x = waveStartX + i * 1.25;
-    const y = wave[i];
-    if (i === 0) ctx.moveTo(x, y);
+  for (let theta = 0; theta < Math.PI * 4; theta += 0.08) {
+    const r = Math.pow(phi, (theta / Math.PI)) * 3.8;
+    if (r > 75) break;
+    const a = theta + rot;
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a);
+    if (theta === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  // Wave axis center line
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(waveStartX, cy);
-  ctx.lineTo(waveStartX + maxPts * 1.25, cy);
-  ctx.stroke();
-
-  // Label for Main Wave
-  ctx.fillStyle = '#10b981';
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText('Reconstructed Audio Signal f(t) [WhatsApp Voice]', waveStartX, 75);
-
-  // 2. Draw Decomposed Harmonic Frequency Sub-Tracks (Bottom Area)
-  const subY = 275;
-  ctx.font = '9px monospace';
-
-  // Subtrack A: Fundamental Sine Wave
-  ctx.strokeStyle = 'rgba(6, 182, 212, 0.7)';
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  for (let x = 0; x < 240; x += 2) {
-    const y = subY - 20 + Math.sin(t * 1.5 + x * 0.05) * 12;
-    if (x === 0) ctx.moveTo(waveStartX + x, y);
-    else ctx.lineTo(waveStartX + x, y);
-  }
-  ctx.stroke();
-  ctx.fillStyle = '#06b6d4';
-  ctx.fillText('f₁: Fundamental Pitch (500Hz)', waveStartX, subY - 34);
-
-  // Subtrack B: 3rd Harmonic
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
-  ctx.beginPath();
-  for (let x = 0; x < 240; x += 2) {
-    const y = subY + 22 + Math.sin(t * 4.5 + x * 0.15) * 8;
-    if (x === 0) ctx.moveTo(waveStartX + x, y);
-    else ctx.lineTo(waveStartX + x, y);
-  }
-  ctx.stroke();
-  ctx.fillStyle = '#f59e0b';
-  ctx.fillText('f₂: Harmonic Vowel Formant (1500Hz)', waveStartX, subY + 9);
-
-  // 3. Right-side Audio Spectrum Equalizer (Pulsing Frequency Bars)
-  const eqX = 640;
-  const eqY = 285;
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillText('Frequency Spectrum (FFT)', eqX, 220);
-
-  const numBars = 10;
-  const barWidth = 12;
-  const barGap = 5;
-
-  for (let b = 0; b < numBars; b++) {
-    const barH = 15 + Math.abs(Math.sin(t * 3 + b * 0.7)) * 45;
-    const bx = eqX + b * (barWidth + barGap);
-    const by = eqY - barH;
-
-    const barGrad = ctx.createLinearGradient(bx, eqY, bx, by);
-    barGrad.addColorStop(0, '#065f46');
-    barGrad.addColorStop(0.7, '#10b981');
-    barGrad.addColorStop(1, '#a7f3d0');
-
-    ctx.fillStyle = barGrad;
-    ctx.fillRect(bx, by, barWidth, barH);
-
-    // Peak dot
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(bx, by - 3, barWidth, 2);
-  }
-
-  // Label Epicycles on Left
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px monospace';
-  ctx.fillText('Euler Rotating Epicycles', cx - 65, 55);
-  ctx.fillStyle = '#34d399';
-  ctx.fillText('e^(iωt) = cos(ωt) + i·sin(ωt)', cx - 75, 70);
-}
-
-/* =============================================================================
-   RENDER MODE 2: AI NEURAL NETWORKS & GRADIENT DESCENT CALCULUS
-   ============================================================================= */
-function renderAiNeuralMode(ctx, W, H, t, mouse) {
-  // Left: 3-Layer Neural Network
-  const layers = [
-    { x: 90, nodes: [90, 160, 230], label: 'Input x' },
-    { x: 195, nodes: [70, 130, 190, 250], label: 'Hidden Weights' },
-    { x: 300, nodes: [120, 200], label: 'Output y' }
-  ];
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText('Deep Neural Network (ChatGPT / Vision)', 80, 290);
-
-  // Draw Synaptic Connections & Data Energy Pulses
-  for (let l = 0; l < layers.length - 1; l++) {
-    const current = layers[l];
-    const next = layers[l + 1];
-
-    for (let i = 0; i < current.nodes.length; i++) {
-      for (let j = 0; j < next.nodes.length; j++) {
-        const x1 = current.x;
-        const y1 = current.nodes[i];
-        const x2 = next.x;
-        const y2 = next.nodes[j];
-
-        // Synapse Line
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-
-        // Moving Data Packet Energy Pulse
-        const pulseProgress = (t * 1.5 + (i * 0.4 + j * 0.3)) % 1;
-        const px = x1 + (x2 - x1) * pulseProgress;
-        const py = y1 + (y2 - y1) * pulseProgress;
-
-        ctx.fillStyle = '#34d399';
-        ctx.beginPath();
-        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  // Draw Nodes
-  for (let l = 0; l < layers.length; l++) {
-    const layer = layers[l];
-    for (let i = 0; i < layer.nodes.length; i++) {
-      const nx = layer.x;
-      const ny = layer.nodes[i];
-
-      // Node Halo Ring
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(nx, ny, 11, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Node Core
-      ctx.fillStyle = '#022c22';
-      ctx.beginPath();
-      ctx.arc(nx, ny, 9, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glowing Center
-      const glow = 0.5 + 0.5 * Math.sin(t * 4 + i);
-      ctx.fillStyle = `rgba(52, 211, 153, ${glow})`;
-      ctx.beginPath();
-      ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Right Side: 3D Wireframe Gradient Descent Loss Bowl
-  const bowlX = 580;
-  const bowlY = 175;
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText('Multi-Variable Calculus: 3D Loss Optimization', 450, 290);
-  ctx.fillStyle = '#34d399';
-  ctx.font = '10px monospace';
-  ctx.fillText('Gradient Vector: ∇Loss = (∂L/∂w₁, ∂L/∂w₂)', 450, 305);
-
-  // Draw 3D Elliptical Contour Lines of Loss Surface
-  for (let r = 25; r <= 130; r += 26) {
-    ctx.strokeStyle = `rgba(6, 182, 212, ${0.15 + (r / 130) * 0.35})`;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(bowlX, bowlY + (r * 0.25), r * 1.5, r * 0.75, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // Contour radial slope lines
-  for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)';
-    ctx.beginPath();
-    ctx.moveTo(bowlX, bowlY);
-    ctx.lineTo(bowlX + Math.cos(a) * 195, bowlY + Math.sin(a) * 95);
-    ctx.stroke();
-  }
-
-  // Global Minimum Center Target
-  ctx.fillStyle = '#10b981';
-  ctx.beginPath();
-  ctx.arc(bowlX, bowlY, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#a7f3d0';
-  ctx.font = '9px monospace';
-  ctx.fillText('Optimal Minimum (Zero Error)', bowlX - 65, bowlY + 22);
-
-  // Gradient Descent Rolling Particle
-  // Spirals downhill along gradient vector
-  const spiralT = (t * 0.8) % 6;
-  const radius = Math.max(8, 120 * Math.exp(-spiralT * 0.5));
-  const angle = spiralT * 3.5;
-  const px = bowlX + Math.cos(angle) * (radius * 1.4);
-  const py = bowlY + Math.sin(angle) * (radius * 0.7);
-
-  // Particle Path Trail
-  ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([3, 3]);
-  ctx.beginPath();
-  for (let st = 0; st <= spiralT; st += 0.2) {
-    const rT = 120 * Math.exp(-st * 0.5);
-    const aT = st * 3.5;
-    const tx = bowlX + Math.cos(aT) * (rT * 1.4);
-    const ty = bowlY + Math.sin(aT) * (rT * 0.7);
-    if (st === 0) ctx.moveTo(tx, ty);
-    else ctx.lineTo(tx, ty);
-  }
-  ctx.stroke();
   ctx.setLineDash([]);
 
-  // Tangent Gradient Vector Arrow (-η ∇L)
-  const gradAngle = angle + Math.PI * 0.75;
-  const arrowLen = 22;
-  const ax = px - Math.cos(gradAngle) * arrowLen;
-  const ay = py - Math.sin(gradAngle) * arrowLen;
-
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 2;
+  // Center Golden Seed
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
   ctx.beginPath();
-  ctx.moveTo(px, py);
-  ctx.lineTo(ax, ay);
-  ctx.stroke();
-
-  // Particle Orb
-  ctx.shadowColor = '#fbbf24';
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
   ctx.fill();
-  ctx.shadowBlur = 0;
 
-  // Particle Loss Tag
-  const currentLoss = (0.01 + 0.9 * Math.exp(-spiralT)).toFixed(4);
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText(`Loss: ${currentLoss} (Step ${Math.floor(spiralT * 50)})`, px + 10, py - 6);
+  ctx.restore();
 }
 
-/* =============================================================================
-   RENDER MODE 3: GPS NAVIGATION & SHORTEST PATH GRAPH CALCULUS
-   ============================================================================= */
-function renderGpsMode(ctx, W, H, t, nodes, edges, path, mouse) {
-  // Title placed cleanly at bottom
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 10px monospace';
-  ctx.fillText('Google Maps & GPS Routing: Graph Calculus (Dijkstra Vector Search)', 45, 290);
-  ctx.fillStyle = '#34d399';
-  ctx.font = '10px monospace';
-  ctx.fillText('Dynamic Road Distance: min ∑ d(u, v) • Optimal Path in 0.042s', 45, 305);
+// Floating pearls on wave peaks
+function drawFloatingWavePearls(ctx, wavePoints, pearls, t) {
+  for (let p of pearls) {
+    const ptIndex = Math.floor(p.xRatio * (wavePoints.length - 1));
+    const pt = wavePoints[ptIndex];
+    if (!pt) continue;
 
-  // 1. Draw Wavefront Expansion Ping from Origin
-  const origin = nodes[0];
-  const pingR = ((t * 85) % 360);
-  ctx.strokeStyle = `rgba(16, 185, 129, ${Math.max(0, 0.4 - pingR / 360)})`;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(origin.x, origin.y, pingR, 0, Math.PI * 2);
-  ctx.stroke();
+    // Bobbing offset
+    const bob = Math.sin(t * 3 + p.phase) * 5;
+    const px = pt.x;
+    const py = pt.y - 10 + bob;
 
-  // 2. Draw Road Graph Edges (City Streets)
-  for (let e of edges) {
-    const n1 = nodes[e[0]];
-    const n2 = nodes[e[1]];
+    ctx.save();
+    ctx.shadowColor = 'rgba(16, 185, 129, 0.5)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1.8;
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(n1.x, n1.y);
-    ctx.lineTo(n2.x, n2.y);
+    ctx.arc(px, py, p.size, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
-    // Small traffic speed indicator
-    const midX = (n1.x + n2.x) / 2;
-    const midY = (n1.y + n2.y) / 2;
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.4)';
+    // Pearl Core
+    ctx.fillStyle = '#10b981';
     ctx.beginPath();
-    ctx.arc(midX, midY, 1.5, 0, Math.PI * 2);
+    ctx.arc(px, py, p.size * 0.45, 0, Math.PI * 2);
     ctx.fill();
-  }
 
-  // 3. Highlight Computed Optimal Shortest Path in Blazing Neon Green
-  ctx.beginPath();
-  ctx.strokeStyle = '#34d399';
-  ctx.lineWidth = 3.5;
-  ctx.shadowColor = 'rgba(52, 211, 153, 0.85)';
-  ctx.shadowBlur = 14;
+    // Math Label
+    ctx.font = 'bold 9px monospace';
+    ctx.fillStyle = '#065f46';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.label, px, py - 7);
 
-  for (let i = 0; i < path.length; i++) {
-    const node = nodes[path[i]];
-    if (i === 0) ctx.moveTo(node.x, node.y);
-    else ctx.lineTo(node.x, node.y);
-  }
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  // 4. Vehicle Navigation Pulse Moving Along Shortest Path
-  const numPathSegments = path.length - 1;
-  const pathCycle = (t * 0.9) % numPathSegments;
-  const currentSeg = Math.floor(pathCycle);
-  const segProgress = pathCycle - currentSeg;
-
-  const nodeA = nodes[path[currentSeg]];
-  const nodeB = nodes[path[currentSeg + 1]];
-  const carX = nodeA.x + (nodeB.x - nodeA.x) * segProgress;
-  const carY = nodeA.y + (nodeB.y - nodeA.y) * segProgress;
-
-  // Car / Delivery vehicle icon glow
-  ctx.shadowColor = '#fbbf24';
-  ctx.shadowBlur = 16;
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.arc(carX, carY, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.fillStyle = '#020617';
-  ctx.beginPath();
-  ctx.arc(carX, carY, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Floating vehicle ETA badge
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = 'bold 9px monospace';
-  ctx.fillText('Vehicle ETA: 4 Mins (Optimal)', carX - 25, carY - 12);
-
-  // 5. Draw City Nodes
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    const isStart = (i === 0);
-    const isDest = (i === nodes.length - 1);
-    const isOnOptimal = path.includes(i);
-
-    if (isStart) {
-      ctx.fillStyle = '#10b981';
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('📍 YOU (Origin)', n.x - 30, n.y + 20);
-    } else if (isDest) {
-      ctx.fillStyle = '#f43f5e';
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fda4af';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('🏁 HOME (Dest)', n.x - 30, n.y + 20);
-    } else {
-      ctx.fillStyle = isOnOptimal ? '#34d399' : '#475569';
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, isOnOptimal ? 4.5 : 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.restore();
   }
 }
+
 function initMathHeroCanvas() {
   const canvas = document.getElementById('math-canvas');
   if (!canvas) return;

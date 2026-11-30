@@ -84,6 +84,10 @@ def background_cron_loop():
             print(f"[CRON ERROR] {e}")
         time.sleep(60)
 
+class ThreadedTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
 class SimmathsRequestHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
@@ -133,8 +137,7 @@ if __name__ == "__main__":
     cron_thread = threading.Thread(target=background_cron_loop, daemon=True)
     cron_thread.start()
 
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("", PORT), SimmathsRequestHandler) as httpd:
+    with ThreadedTCPServer(("", PORT), SimmathsRequestHandler) as httpd:
         print(f"============================================================")
         print(f"SIMMATHS Learning & Fee Engine running on http://localhost:{PORT}/")
         print(f"Directory: {BASE_DIR}")

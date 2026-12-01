@@ -2,6 +2,9 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   initLucideIcons();
+  initScrollReveal();
+  initCinematicFlow();
+  initTuttuSwordCinematicFX();
   initLivingMathWaveCanvas();
   initMathHeroCanvas();
   initAiMathLab();
@@ -70,15 +73,15 @@ function initLivingMathWaveCanvas() {
     mouse.targetY = H / 2;
   });
 
-  // Math & sound note pearls distributed gracefully across full screen width
+  // Maths Ninja formula & speed pearls distributed gracefully across full screen width
   const pearls = [
-    { xRatio: 0.10, label: 'f₁ (Bass)', phase: 0.2, size: 5 },
-    { xRatio: 0.22, label: 'sin(ωt)', phase: 1.1, size: 4.5 },
-    { xRatio: 0.35, label: '440 Hz (A4)', phase: 2.0, size: 5.5 },
+    { xRatio: 0.10, label: 'π', phase: 0.2, size: 5 },
+    { xRatio: 0.23, label: 'sin(θ)', phase: 1.1, size: 4.5 },
+    { xRatio: 0.36, label: 'x²', phase: 2.0, size: 5.5 },
     { xRatio: 0.50, label: 'Φ = 1.618', phase: 3.1, size: 6.5 },
-    { xRatio: 0.65, label: 'cos(θ)', phase: 4.2, size: 4.5 },
-    { xRatio: 0.78, label: '880 Hz (Octave)', phase: 5.0, size: 5.5 },
-    { xRatio: 0.90, label: 'f₃ (Treble)', phase: 5.9, size: 5 }
+    { xRatio: 0.64, label: 'cos(θ)', phase: 4.2, size: 4.5 },
+    { xRatio: 0.77, label: '√x', phase: 5.0, size: 5.5 },
+    { xRatio: 0.90, label: '45s ⚡', phase: 5.9, size: 5 }
   ];
 
   function render() {
@@ -247,10 +250,11 @@ function drawFloatingWavePearls(ctx, wavePoints, pearls, t) {
     const pt = wavePoints[ptIndex];
     if (!pt) continue;
 
-    // Bobbing offset
-    const bob = Math.sin(t * 3 + p.phase) * 5;
+    // Bobbing offset clamped cleanly within canvas bounds so badges never clip
+    const bob = Math.sin(t * 3 + p.phase) * 4;
     const px = pt.x;
-    const py = pt.y - 12 + bob;
+    const rawPy = pt.y - 10 + bob;
+    const py = Math.max(28, Math.min((ctx.canvas.height || 150) - 16, rawPy));
 
     ctx.save();
     ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
@@ -981,7 +985,7 @@ function initBookingForm() {
   }
 }
 
-function generateAiAgentMessage(name, phone, userType, topic, preferredTime) {
+function generateAiAgentMessage(name, phone, userType, topic, preferredTime, email) {
   let aiFocus = "Mastering foundational concepts, speed formulas, and solving handpicked past-year questions.";
   const topicLower = topic.toLowerCase();
   
@@ -1003,16 +1007,19 @@ function generateAiAgentMessage(name, phone, userType, topic, preferredTime) {
     aiFocus = "Divisibility rules, unit digit cyclicity, remainder theorem, and HCF/LCM patterns.";
   }
 
+  const emailLine = email ? `• *Email Address:* ${email}` : null;
+
   const messageLines = [
-    "🤖 *SIMMATHS BY EEYES | AI ACADEMIC BRIEFING*",
+    "⚡ *SIMMATHS BY EEYES | MATHS TUTTU ENROLLMENT*",
     "━━━━━━━━━━━━━━━━━━━━━━━━━━━",
     "👋 *Greetings Tutor!*",
-    "An automated academic briefing has been compiled via the *SIMMATHS (Online Maths Training by EEYES)* portal for a student seeking 1-session mastery.",
+    "A new learner has registered via the *SIMMATHS (Online Maths Training by EEYES)* Maths Tuttu portal.",
     "",
-    "📋 *STUDENT PROFILE & BOOKING DOSSIER:*",
+    "📋 *STUDENT PROFILE & ENROLLMENT DOSSIER:*",
     `• *Student / Parent Name:* ${name}`,
     `• *Contact Number:* +91 ${phone}`,
-    `• *Academic Level / Category:* ${userType}`,
+    ...(emailLine ? [emailLine] : []),
+    `• *Track / Learning Level:* ${userType}`,
     `• *Target Topic to Master:* ${topic}`,
     `• *Requested Timing Slot:* ${preferredTime}`,
     "",
@@ -1035,6 +1042,7 @@ function generateAiAgentMessage(name, phone, userType, topic, preferredTime) {
 function handleBookingSubmission() {
   const nameInput = document.getElementById('form-name');
   const phoneInput = document.getElementById('form-phone');
+  const emailInput = document.getElementById('form-email');
   const userTypeInput = document.getElementById('form-category');
   const topicInput = document.getElementById('form-topic');
   const customTopicInput = document.getElementById('custom-topic-text');
@@ -1042,6 +1050,7 @@ function handleBookingSubmission() {
 
   const name = nameInput ? nameInput.value.trim() : '';
   const phone = phoneInput ? phoneInput.value.trim() : '';
+  const email = emailInput ? emailInput.value.trim() : '';
   const userType = userTypeInput ? userTypeInput.value : 'School Student / Aspirant';
   let topic = topicInput ? topicInput.value : 'Algebra';
   const customTopic = customTopicInput ? customTopicInput.value.trim() : '';
@@ -1059,7 +1068,7 @@ function handleBookingSubmission() {
   }
 
   const waNumber = '918590987327';
-  const rawAiMessage = generateAiAgentMessage(name, phone, userType, topic, preferredTime);
+  const rawAiMessage = generateAiAgentMessage(name, phone, userType, topic, preferredTime, email);
   const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(rawAiMessage)}`;
 
   window.open(waUrl, '_blank');
@@ -1067,6 +1076,7 @@ function handleBookingSubmission() {
   showConfirmationTicket({
     name,
     phone,
+    email,
     userType,
     topic,
     preferredTime,
@@ -1212,7 +1222,800 @@ function initLiveSlotCounter() {
   const counterEl = document.getElementById('live-slots-counter');
   if (!counterEl) return;
   const availableSlots = 3;
-  counterEl.textContent = `${availableSlots} Slots Left For Today`;
+  counterEl.textContent = `${availableSlots} Slots Left`;
+}
+
+// Smooth Video-Style Scroll Reveal for Cards
+function initScrollReveal() {
+  const revealEls = document.querySelectorAll('.reveal-card');
+  if (!revealEls.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    revealEls.forEach(el => el.classList.add('is-visible'));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, idx) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('is-visible');
+        }, (idx % 4) * 70);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+  revealEls.forEach(el => observer.observe(el));
+
+  // Safety fallback in case any section doesn't trigger intersection
+  setTimeout(() => {
+    revealEls.forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 1.4) {
+        el.classList.add('is-visible');
+      }
+    });
+  }, 600);
+}
+
+// Interactive Maths Tuttu Hero Slice Effect
+const NINJA_TIPS = [
+  '⚡ Tuttu Slice: 98 × 97 = 9506 in 2 seconds! (Base 100 shortcut)',
+  '⚡ Tuttu Slice: 35² = 1225 instantaneously! (3×4 | 25)',
+  '⚡ Tuttu Slice: sin²θ + cos²θ = 1 — Master Trigonometry visually!',
+  '⚡ Tuttu Slice: Time & Work solved in 15s using the LCM Efficiency Method!'
+];
+let ninjaTipIndex = 0;
+
+window.triggerNinjaSlice = function(el) {
+  if (window.launchTuttuCinematicSequence) {
+    window.launchTuttuCinematicSequence(true);
+  }
+  const msg = NINJA_TIPS[ninjaTipIndex % NINJA_TIPS.length];
+  ninjaTipIndex++;
+  showToast(msg);
+};
+
+/* ==========================================================================
+   10. 4K HiDPI ARTICULATED SKELETAL MATHS TUTTU ANIMATION ENGINE
+       Fly-In -> Lock Into Position -> Real Arm & Ruler-Sword Swing + Face Blink
+   ========================================================================== */
+function initTuttuSwordCinematicFX() {
+  const canvas = document.getElementById('tuttu-sword-canvas');
+  const stage = document.getElementById('ninja-hero-stage');
+  const fallbackImg = document.getElementById('ninja-hero-img');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, dpr = 2;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 2, 3); // Up to 3x 4K HiDPI clarity
+    W = rect.width || 560;
+    H = rect.height || 560;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Load all 7 articulated 2048px RGBA rig parts (Body, Head, Arms, Legs, Ribbons)
+  const rigPaths = {
+    body: 'assets/rig/tuttu-body.png?v=3',
+    head: 'assets/rig/tuttu-head.png?v=2',
+    rArm: 'assets/rig/tuttu-right-arm-sword.png?v=2',
+    lArm: 'assets/rig/tuttu-left-arm.png?v=2',
+    lLeg: 'assets/rig/tuttu-left-leg.png?v=2',
+    rLeg: 'assets/rig/tuttu-right-leg.png?v=2',
+    ribbon: 'assets/rig/tuttu-ribbon.png?v=2'
+  };
+  const rigImgs = {};
+  const totalParts = Object.keys(rigPaths).length;
+  let loadedCount = 0;
+  let rigReady = false;
+
+  Object.keys(rigPaths).forEach((key) => {
+    const img = new Image();
+    img.onload = () => {
+      loadedCount++;
+      if (loadedCount === totalParts) {
+        rigReady = true;
+        if (fallbackImg) {
+          fallbackImg.style.opacity = '0';
+          fallbackImg.style.pointerEvents = 'none';
+        }
+      }
+    };
+    img.src = rigPaths[key];
+    rigImgs[key] = img;
+  });
+
+  const EQUATIONS = [
+    { q: '98 × 97 = ?', a: '9506 ⚡' },
+    { q: 'x² − 9 = 0', a: 'x = ±3 ✓' },
+    { q: '35² = ?', a: '1225 ⚡' },
+    { q: 'sin²θ + cos²θ', a: '= 1 ✓' },
+    { q: '15% × 400', a: '= 60 ⚡' }
+  ];
+
+  let eqIdx = 0;
+  let globalTime = 0;
+  let blinkTimer = 0;
+  let cursorNorm = { x: 0, y: 0 };
+
+  if (stage) {
+    stage.addEventListener('mousemove', (e) => {
+      const r = stage.getBoundingClientRect();
+      cursorNorm.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      cursorNorm.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    });
+    stage.addEventListener('mouseleave', () => {
+      cursorNorm.x = 0;
+      cursorNorm.y = 0;
+    });
+  }
+
+  // Timeline state machine:
+  // mode = 'full' (0.0 -> 2.3s: Fly-In -> Lock -> Sword Swing) or 'swing' (1.05 -> 2.3s: Windup -> Swing)
+  const seq = {
+    active: true,
+    t: 0,
+    startTime: 0, // 0 for full fly-in, 1.08 for pure sword swing
+    slashTriggered: false,
+    lockRingTriggered: false,
+    sliced: false,
+    sliceSplitProgress: 0,
+    slashProgress: 0,
+    slashActive: false,
+    currentEq: EQUATIONS[0]
+  };
+
+  const lockRings = [];
+  const sparks = [];
+  const windStreaks = [];
+
+  function spawnSparkBurst(cx, cy, count = 34) {
+    const palette = ['#4ade80', '#22c55e', '#10b981', '#ffffff', '#fbbf24'];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.random() * Math.PI * 1.7) + Math.PI * 0.55;
+      const speed = 2.8 + Math.random() * 9.0;
+      sparks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
+        vy: Math.sin(angle) * speed - 2.0,
+        size: 1.8 + Math.random() * 3.8,
+        alpha: 1,
+        decay: 0.015 + Math.random() * 0.02,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
+  }
+
+  function startSequence(fullFlyIn = true) {
+    seq.active = true;
+    seq.t = fullFlyIn ? 0.0 : 1.08;
+    seq.slashTriggered = false;
+    seq.lockRingTriggered = !fullFlyIn;
+    seq.sliced = false;
+    seq.sliceSplitProgress = 0;
+    seq.slashActive = false;
+    seq.slashProgress = 0;
+    seq.currentEq = EQUATIONS[eqIdx % EQUATIONS.length];
+    eqIdx++;
+  }
+
+  window.launchTuttuCinematicSequence = startSequence;
+
+  // Trigger initial full Fly-In -> Lock -> Swing immediately on load, and repeat heroically
+  startSequence(true);
+  setInterval(() => {
+    if (!document.hidden && !seq.active) {
+      startSequence(false); // Swing arm & sword every 4.6s
+    }
+  }, 4600);
+
+  // Smooth easing helpers
+  function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeOutBack(x) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }
+
+  function drawCrescentKatanaArc(p, offsetX, offsetY, spriteSize) {
+    const cx = offsetX + spriteSize * 0.45;
+    const cy = offsetY + spriteSize * 0.48;
+    const radius = spriteSize * 0.39;
+
+    const startAngle = -1.05;
+    const endAngle = 2.75;
+    const headAngle = startAngle + (endAngle - startAngle) * Math.min(1, p);
+    const tailAngle = startAngle + (endAngle - startAngle) * Math.max(0, p - 0.56);
+
+    const fade = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
+    if (fade <= 0.01) return;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+
+    const steps = 32;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ang = tailAngle + (headAngle - tailAngle) * t;
+      const rOuter = radius + Math.sin(t * Math.PI) * (spriteSize * 0.055);
+      const x = cx + Math.cos(ang) * rOuter;
+      const y = cy + Math.sin(ang) * rOuter * 0.88;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = i / steps;
+      const ang = tailAngle + (headAngle - tailAngle) * t;
+      const rInner = radius - Math.sin(t * Math.PI) * (spriteSize * 0.032);
+      const x = cx + Math.cos(ang) * rInner;
+      const y = cy + Math.sin(ang) * rInner * 0.88;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(
+      cx + Math.cos(tailAngle) * radius,
+      cy + Math.sin(tailAngle) * radius,
+      cx + Math.cos(headAngle) * radius,
+      cy + Math.sin(headAngle) * radius
+    );
+    grad.addColorStop(0, 'rgba(34, 197, 94, 0)');
+    grad.addColorStop(0.45, 'rgba(34, 197, 94, 0.82)');
+    grad.addColorStop(0.85, 'rgba(74, 222, 128, 0.96)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
+
+    ctx.shadowColor = 'rgba(16, 185, 129, 0.9)';
+    ctx.shadowBlur = 26;
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Specular white core line
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ang = tailAngle + (headAngle - tailAngle) * t;
+      const rCore = radius + Math.sin(t * Math.PI) * (spriteSize * 0.02);
+      const x = cx + Math.cos(ang) * rCore;
+      const y = cy + Math.sin(ang) * rCore * 0.88;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Starburst lens flare at tip
+    if (p < 0.86) {
+      const tipX = cx + Math.cos(headAngle) * (radius + 6);
+      const tipY = cy + Math.sin(headAngle) * (radius + 6) * 0.88;
+      ctx.translate(tipX, tipY);
+      const flareGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 38);
+      flareGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      flareGrad.addColorStop(0.32, 'rgba(134, 239, 172, 0.88)');
+      flareGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+      ctx.fillStyle = flareGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-24, 0); ctx.lineTo(24, 0);
+      ctx.moveTo(0, -24); ctx.lineTo(0, 24);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEquationTarget(targetX, targetY) {
+    if (!seq.currentEq) return;
+    const bob = Math.sin(globalTime * 2.5) * 4;
+    const x = targetX;
+    const y = targetY + bob;
+
+    ctx.save();
+    if (!seq.sliced) {
+      ctx.font = '800 13px "Outfit", sans-serif';
+      const txt = seq.currentEq.q;
+      const tw = ctx.measureText(txt).width;
+      const pw = tw + 26;
+      const ph = 32;
+
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x, y);
+    } else {
+      const sp = seq.sliceSplitProgress;
+      const fadeOut = sp > 0.78 ? Math.max(0, 1 - (sp - 0.78) / 0.22) : 1;
+      const popScale = sp < 0.18 ? 0.75 + (sp / 0.18) * 0.35 : (sp < 0.32 ? 1.1 - ((sp - 0.18) / 0.14) * 0.1 : 1);
+
+      ctx.globalAlpha = fadeOut;
+      ctx.translate(x, y - sp * 16);
+      ctx.scale(popScale, popScale);
+
+      const ansTxt = seq.currentEq.a;
+      ctx.font = '900 14px "Outfit", sans-serif';
+      const tw = ctx.measureText(ansTxt).width;
+      const pw = tw + 30;
+      const ph = 34;
+
+      ctx.shadowColor = 'rgba(22, 163, 74, 0.4)';
+      ctx.shadowBlur = 18;
+      const bgGrad = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0);
+      bgGrad.addColorStop(0, '#16a34a');
+      bgGrad.addColorStop(1, '#10b981');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 17);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ansTxt, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  function drawRotatedPart(img, spriteSize, px, py, angleRad) {
+    if (!img || !img.complete) return;
+    ctx.save();
+    ctx.translate(px * spriteSize, py * spriteSize);
+    ctx.rotate(angleRad);
+    ctx.drawImage(img, -px * spriteSize, -py * spriteSize, spriteSize, spriteSize);
+    ctx.restore();
+  }
+
+  function drawAnimatedEyes(spriteSize, gazeX, gazeY, blinkAmt, squintAmt) {
+    // 1. Draw live moving glossy 3D irises + pupils + specular catchlights inside sclera openings
+    const eyeConfigs = [
+      {
+        cx: 0.417 * spriteSize,
+        cy: 0.351 * spriteSize,
+        irisR: 0.0145 * spriteSize,
+        poly: [
+          [0.388, 0.348], [0.403, 0.337], [0.427, 0.340], [0.439, 0.353],
+          [0.429, 0.365], [0.402, 0.365], [0.390, 0.356]
+        ],
+        lidBox: { cx: 0.414 * spriteSize, cy: 0.351 * spriteSize, rx: 0.030 * spriteSize, ry: 0.022 * spriteSize }
+      },
+      {
+        cx: 0.514 * spriteSize,
+        cy: 0.344 * spriteSize,
+        irisR: 0.0165 * spriteSize,
+        poly: [
+          [0.491, 0.348], [0.506, 0.327], [0.530, 0.326], [0.548, 0.342],
+          [0.542, 0.361], [0.505, 0.363], [0.492, 0.355]
+        ],
+        lidBox: { cx: 0.519 * spriteSize, cy: 0.344 * spriteSize, rx: 0.032 * spriteSize, ry: 0.024 * spriteSize }
+      }
+    ];
+
+    const amt = Math.max(blinkAmt, squintAmt);
+    const maxShiftX = 0.0085 * spriteSize;
+    const maxShiftY = 0.0055 * spriteSize;
+
+    eyeConfigs.forEach((eye) => {
+      ctx.save();
+      ctx.beginPath();
+      eye.poly.forEach(([px, py], idx) => {
+        if (idx === 0) ctx.moveTo(px * spriteSize, py * spriteSize);
+        else ctx.lineTo(px * spriteSize, py * spriteSize);
+      });
+      ctx.closePath();
+      ctx.clip();
+
+      // Iris position shifted smoothly by active gaze vector
+      const ix = eye.cx + gazeX * maxShiftX;
+      const iy = eye.cy + gazeY * maxShiftY;
+
+      // Rich warm brown-to-espresso iris gradient
+      const irisGrad = ctx.createRadialGradient(ix, iy + eye.irisR * 0.2, eye.irisR * 0.15, ix, iy, eye.irisR);
+      irisGrad.addColorStop(0, '#5a3825');
+      irisGrad.addColorStop(0.55, '#3b2114');
+      irisGrad.addColorStop(1, '#1a0e08');
+      ctx.fillStyle = irisGrad;
+      ctx.beginPath();
+      ctx.arc(ix, iy, eye.irisR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp dark pupil core
+      ctx.fillStyle = '#090605';
+      ctx.beginPath();
+      ctx.arc(ix, iy, eye.irisR * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Primary glossy Pixar white catchlight (top-left of iris)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.beginPath();
+      ctx.arc(ix - eye.irisR * 0.32, iy - eye.irisR * 0.36, eye.irisR * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Secondary tiny lower-right rim reflection
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.arc(ix + eye.irisR * 0.35, iy + eye.irisR * 0.34, eye.irisR * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Blinking / Squinting Eyelid Sweep inside exact eye socket
+      if (amt > 0.02) {
+        const b = eye.lidBox;
+        const lidH = b.ry * 2.25 * amt;
+        const skinGrad = ctx.createLinearGradient(b.cx, b.cy - b.ry, b.cx, b.cy + b.ry);
+        skinGrad.addColorStop(0, '#da9a74');
+        skinGrad.addColorStop(1, '#efb795');
+        ctx.fillStyle = skinGrad;
+        ctx.fillRect(b.cx - b.rx - 2, b.cy - b.ry - 2, b.rx * 2 + 4, lidH);
+
+        ctx.strokeStyle = 'rgba(35, 18, 12, 0.9)';
+        ctx.lineWidth = Math.max(2, spriteSize * 0.0045);
+        ctx.beginPath();
+        ctx.moveTo(b.cx - b.rx, b.cy - b.ry + lidH);
+        ctx.quadraticCurveTo(b.cx, b.cy - b.ry + lidH + spriteSize * 0.004, b.cx + b.rx, b.cy - b.ry + lidH);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = 0.0167;
+    globalTime += dt;
+    blinkTimer += dt;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Base character frame size centered comfortably inside canvas (zero crown/boot clipping!)
+    const spriteSize = Math.min(W, H) * 0.84;
+    const baseOffsetX = (W - spriteSize) * 0.5;
+    const baseOffsetY = (H - spriteSize) * 0.5;
+
+    // Default alive hovering combat stance values
+    let posX = 0;
+    let posY = Math.sin(globalTime * 2.4) * 6;
+    let scaleX = 1.0;
+    let scaleY = 1.0;
+    let charAlpha = 1.0;
+    let bodyRot = Math.sin(globalTime * 1.5) * 0.03;
+    let headRot = cursorNorm.x * 0.09 + Math.sin(globalTime * 1.9) * 0.035;
+    let rArmRot = Math.sin(globalTime * 2.7) * 0.08;
+    let lArmRot = -Math.sin(globalTime * 2.7) * 0.07;
+    let lLegRot = Math.sin(globalTime * 2.9) * 0.11;  // Gentle kicking left leg hover!
+    let rLegRot = -Math.sin(globalTime * 2.9) * 0.10; // Gentle counter-kick right leg hover!
+    let ribbonRot = Math.sin(globalTime * 5.4) * 0.12 + Math.cos(globalTime * 8.2) * 0.06;
+    let gazeX = Math.sin(globalTime * 1.15) * 0.55 + cursorNorm.x * 0.45;
+    let gazeY = Math.cos(globalTime * 0.9) * 0.20 + cursorNorm.y * 0.35;
+    let squintAmt = 0;
+
+    // Clear, clearly visible natural eyelid blink every 2.2s (~220ms)
+    const blinkPhase = blinkTimer % 2.2;
+    let blinkAmt = 0;
+    if (blinkPhase < 0.22) {
+      blinkAmt = Math.sin((blinkPhase / 0.22) * Math.PI);
+    }
+
+    // Timeline choreography: FLY-IN -> LOCK -> FULL LIMB & SWORD SWING
+    if (seq.active) {
+      seq.t += dt;
+      const t = seq.t;
+
+      if (t < 0.85) {
+        // ACT 1: Flying in cleanly inside safe bounds (full crown & full boots visible!)
+        const p = easeOutCubic(t / 0.85);
+        posX = (1 - p) * (W * 0.34);
+        posY = (1 - p) * (-H * 0.05) + Math.sin(p * Math.PI) * 14;
+        const flyScale = 0.16 + p * 0.86;
+        scaleX = flyScale;
+        scaleY = flyScale;
+        charAlpha = Math.min(1, 0.28 + p * 0.88);
+        bodyRot = (1 - p) * -0.32;
+        headRot = (1 - p) * 0.14;
+        rArmRot = 0.74; // Sword arm raised back during flight!
+        lArmRot = -0.32;
+        lLegRot = Math.sin(t * 24) * 0.36;  // Dynamic mid-air striding leg kicks!
+        rLegRot = -Math.sin(t * 24) * 0.32;
+        ribbonRot = 0.55 + Math.sin(t * 28) * 0.18;
+        gazeX = -0.55;
+        gazeY = 0.15;
+
+        if (Math.random() < 0.75) {
+          windStreaks.push({
+            x: baseOffsetX + spriteSize * 0.5 + posX + (Math.random() - 0.5) * 70,
+            y: baseOffsetY + spriteSize * 0.5 + posY + (Math.random() - 0.5) * 70,
+            vx: 4 + Math.random() * 6,
+            vy: -1.8 - Math.random() * 3.5,
+            len: 28 + Math.random() * 40,
+            alpha: 0.75
+          });
+        }
+      } else if (t < 1.15) {
+        // ACT 2: Locking cleanly into Hero Position with squash-and-stretch air brake!
+        const p = (t - 0.85) / 0.30;
+        posX = 0;
+        posY = Math.sin(p * Math.PI) * 12;
+        scaleX = 1.0 + Math.sin(p * Math.PI) * 0.08;
+        scaleY = 1.0 - Math.sin(p * Math.PI) * 0.08;
+        bodyRot = Math.sin(p * Math.PI) * 0.08;
+        rArmRot = 0.74 * (1 - p * 0.25);
+        lLegRot = -0.24 * (1 - p);
+        rLegRot = 0.28 * (1 - p);
+        ribbonRot = 0.55 * (1 - p) + Math.sin(globalTime * 7) * 0.15;
+        gazeX = -0.2;
+        gazeY = 0.05;
+
+        if (!seq.lockRingTriggered) {
+          seq.lockRingTriggered = true;
+          lockRings.push({
+            x: baseOffsetX + spriteSize * 0.52,
+            y: baseOffsetY + spriteSize * 0.68,
+            r: spriteSize * 0.06,
+            maxR: spriteSize * 0.42,
+            alpha: 0.85
+          });
+        }
+      } else if (t < 1.38) {
+        // ACT 3A: Coiled Wind-up (arm high, head turns, legs brace!)
+        const p = easeInOutCubic((t - 1.15) / 0.23);
+        posX = p * 18;
+        posY = p * 8;
+        bodyRot = p * 0.11;
+        headRot = p * 0.14;
+        rArmRot = 0.55 + p * 0.32; // +0.87 rad (~ +50 deg high overhead!)
+        lArmRot = -p * 0.30;
+        lLegRot = p * 0.22;  // Knees pull back coiled
+        rLegRot = -p * 0.18;
+        ribbonRot = 0.20 + Math.sin(t * 16) * 0.10;
+        gazeX = -0.45;
+        gazeY = -0.25;
+        squintAmt = p * 0.36;
+      } else if (t < 1.70) {
+        // ACT 3B: EXPLOSIVE LUNGE, LEG KICK & FULL ARM/SWORD SLASH!
+        const p = easeOutCubic((t - 1.38) / 0.32);
+        posX = 18 - p * 40;
+        posY = 8 - p * 14;
+        scaleX = 1.0 + Math.sin(p * Math.PI) * 0.06;
+        scaleY = 1.0 + Math.sin(p * Math.PI) * 0.04;
+        bodyRot = 0.11 - p * 0.26;
+        headRot = 0.14 - p * 0.28; // Head snaps forward/down onto equation!
+        rArmRot = 0.87 - p * 1.88; // Swings cleanly +50 deg -> -58 deg!
+        lArmRot = -0.30 + p * 0.68;
+        lLegRot = 0.22 - p * 0.58; // Front knee kicks sharply forward (-0.36 rad)
+        rLegRot = -0.18 + p * 0.48; // Back leg extends cleanly (+0.30 rad)
+        ribbonRot = -0.24 + Math.sin(t * 22) * 0.15;
+        gazeX = -0.95; // Eyes lock fiercely onto the target equation!
+        gazeY = 0.18;
+        squintAmt = 0.40;
+
+        if (!seq.slashTriggered) {
+          seq.slashTriggered = true;
+          seq.slashActive = true;
+          seq.slashProgress = 0;
+        }
+      } else if (t < 2.25) {
+        // ACT 3C: Spring settle back into heroic hover stance
+        const p = easeOutCubic((t - 1.70) / 0.55);
+        posX = -22 * (1 - p);
+        posY = -6 * (1 - p) + Math.sin(globalTime * 2.4) * 6 * p;
+        bodyRot = -0.15 * (1 - p);
+        headRot = -0.14 * (1 - p) + cursorNorm.x * 0.09 * p;
+        rArmRot = -1.01 * (1 - p);
+        lArmRot = 0.38 * (1 - p);
+        lLegRot = -0.36 * (1 - p) + Math.sin(globalTime * 2.9) * 0.11 * p;
+        rLegRot = 0.30 * (1 - p) - Math.sin(globalTime * 2.9) * 0.10 * p;
+        ribbonRot = -0.24 * (1 - p) + Math.sin(globalTime * 5.4) * 0.12;
+        gazeX = -0.95 * (1 - p);
+        gazeY = 0.18 * (1 - p);
+        squintAmt = 0.40 * (1 - p);
+      } else {
+        seq.active = false;
+      }
+    }
+
+    // Draw wind streaks behind Tuttu
+    for (let i = windStreaks.length - 1; i >= 0; i--) {
+      const ws = windStreaks[i];
+      ws.x += ws.vx;
+      ws.y += ws.vy;
+      ws.alpha -= 0.032;
+      if (ws.alpha <= 0) {
+        windStreaks.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(34, 197, 94, ${ws.alpha})`;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ws.x, ws.y);
+      ctx.lineTo(ws.x + ws.len, ws.y - ws.len * 0.35);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw expanding landing lock rings
+    for (let i = lockRings.length - 1; i >= 0; i--) {
+      const lr = lockRings[i];
+      lr.r += (lr.maxR - lr.r) * 0.14;
+      lr.alpha -= 0.03;
+      if (lr.alpha <= 0.02) {
+        lockRings.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(16, 185, 129, ${lr.alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(lr.x, lr.y, lr.r, lr.r * 0.32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Position equation cleanly to the LEFT of Tuttu's sword so wrist never hides it
+    const targetX = baseOffsetX + spriteSize * 0.13;
+    const targetY = baseOffsetY + spriteSize * 0.44;
+    drawEquationTarget(targetX, targetY);
+
+    // RENDER 7-PART ARTICULATED RIGGED MATHS TUTTU
+    if (rigReady) {
+      ctx.save();
+      ctx.globalAlpha = charAlpha;
+      const pivotCharX = baseOffsetX + spriteSize * 0.52 + posX;
+      const pivotCharY = baseOffsetY + spriteSize * 0.52 + posY;
+
+      ctx.translate(pivotCharX, pivotCharY);
+      ctx.rotate(bodyRot);
+      ctx.scale(scaleX, scaleY);
+      ctx.translate(-spriteSize * 0.52, -spriteSize * 0.52);
+
+      // Layer 1 (Back): Headband Ribbons attached to head + wind wave
+      ctx.save();
+      ctx.translate(0.515 * spriteSize, 0.435 * spriteSize);
+      ctx.rotate(headRot);
+      ctx.translate(-0.515 * spriteSize, -0.435 * spriteSize);
+      drawRotatedPart(rigImgs.ribbon, spriteSize, 0.655, 0.220, ribbonRot);
+      ctx.restore();
+
+      // Layer 2: Left Balancing Arm behind shoulder
+      drawRotatedPart(rigImgs.lArm, spriteSize, 0.648, 0.465, lArmRot);
+
+      // Layer 3: Both Kicking Legs (Left & Right Hip Joints)
+      drawRotatedPart(rigImgs.rLeg, spriteSize, 0.645, 0.650, rLegRot);
+      drawRotatedPart(rigImgs.lLeg, spriteSize, 0.490, 0.655, lLegRot);
+
+      // Layer 4: Core Torso + Waist Sash
+      ctx.drawImage(rigImgs.body, 0, 0, spriteSize, spriteSize);
+
+      // Layer 5: Head + Live Tracking Glossy Irises + Smooth Blinking Eyelids
+      ctx.save();
+      ctx.translate(0.515 * spriteSize, 0.435 * spriteSize);
+      ctx.rotate(headRot);
+      ctx.translate(-0.515 * spriteSize, -0.435 * spriteSize);
+      ctx.drawImage(rigImgs.head, 0, 0, spriteSize, spriteSize);
+      drawAnimatedEyes(spriteSize, gazeX, gazeY, blinkAmt, squintAmt);
+      ctx.restore();
+
+      // Layer 6 (Front): Right Sword Arm + Glowing Emerald Ruler-Sword!
+      drawRotatedPart(rigImgs.rArm, spriteSize, 0.392, 0.448, rArmRot);
+
+      ctx.restore();
+    }
+
+    // 4K Glowing Crescent Katana Slash Arc sweeping from Tuttu's Ruler-Sword
+    if (seq.slashActive) {
+      seq.slashProgress += 0.036;
+      if (seq.slashProgress >= 0.40 && !seq.sliced) {
+        seq.sliced = true;
+        spawnSparkBurst(targetX, targetY, 34);
+      }
+      drawCrescentKatanaArc(seq.slashProgress, baseOffsetX + posX, baseOffsetY + posY, spriteSize);
+      if (seq.slashProgress >= 1.05) {
+        seq.slashActive = false;
+      }
+    }
+
+    if (seq.sliced) {
+      seq.sliceSplitProgress = Math.min(1, seq.sliceSplitProgress + 0.012);
+    }
+
+    // Spark particles
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vy += 0.14;
+      s.vx *= 0.96;
+      s.alpha -= s.decay;
+      if (s.alpha <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = s.alpha;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+// Cinematic Flowing Scroll Progress & Story Step Sequencer
+function initCinematicFlow() {
+  const progressBar = document.getElementById('cinematic-scroll-progress');
+  if (progressBar) {
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+      progressBar.style.width = `${pct}%`;
+    }, { passive: true });
+  }
+
+  // Auto-Flowing Story Progression Sequencer (#ninja-progression)
+  const storyCards = document.querySelectorAll('.story-card');
+  if (storyCards.length > 0) {
+    let activeIdx = 0;
+    let paused = false;
+
+    function highlightStoryCard(index) {
+      storyCards.forEach((c, i) => {
+        if (i === index) c.classList.add('active-story-step');
+        else c.classList.remove('active-story-step');
+      });
+    }
+
+    highlightStoryCard(0);
+
+    storyCards.forEach((card, idx) => {
+      card.addEventListener('mouseenter', () => {
+        paused = true;
+        activeIdx = idx;
+        highlightStoryCard(idx);
+      });
+      card.addEventListener('mouseleave', () => {
+        paused = false;
+      });
+    });
+
+    setInterval(() => {
+      if (paused || document.hidden) return;
+      activeIdx = (activeIdx + 1) % storyCards.length;
+      highlightStoryCard(activeIdx);
+    }, 3200);
+  }
 }
 
 function initFloatingCta() {

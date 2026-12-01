@@ -251,3 +251,194 @@ input[type=range] {
 .modal-overlay.active .modal-box {
   transform: scale(1);
 }
+
+/* ==========================================================================
+   MATHS NINJA THEME ANIMATIONS & VIDEO-INSPIRED SCROLL REVEALS
+   ========================================================================== */
+@keyframes ninjaFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.2deg);
+  }
+}
+
+.ninja-float {
+  animation: ninjaFloat 4.8s ease-in-out infinite;
+}
+
+/* Cinematic Sword-Swinging Lunge Choreography for Maths Tuttu */
+@keyframes tuttuSwordStrike {
+  0% {
+    transform: translate3d(0px, 0px, 0) scale(1) rotate(0deg);
+  }
+  16% {
+    /* Coiled anticipation wind-up */
+    transform: translate3d(22px, 12px, 0) scale(0.92) rotate(7deg);
+  }
+  38% {
+    /* Explosive forward dash & diagonal sword slash */
+    transform: translate3d(-26px, -14px, 0) scale(1.09) rotate(-9deg);
+  }
+  58% {
+    /* Crisp kinetic follow-through & spring recoil */
+    transform: translate3d(6px, -5px, 0) scale(1.02) rotate(2.5deg);
+  }
+  100% {
+    /* Smooth return to hovering combat stance */
+    transform: translate3d(0px, 0px, 0) scale(1) rotate(0deg);
+  }
+}
+
+.tuttu-strike-active {
+  animation: tuttuSwordStrike 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+@keyframes slashSweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.ninja-slash-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.ninja-slash-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.35), rgba(255, 255, 255, 0.7), rgba(34, 197, 94, 0.35), transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.ninja-slash-container:hover .ninja-slash-beam,
+.ninja-slash-container.slashing .ninja-slash-beam {
+  animation: slashSweep 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Soft edge radial blend for hero mascot illustration (pairs with transparent PNG) */
+.ninja-hero-blend {
+  filter: drop-shadow(0 22px 35px rgba(22, 163, 74, 0.16));
+  will-change: transform;
+}
+
+/* Cinematic Parallax & Flowing Energy Aura */
+@keyframes auraBreath {
+  0%, 100% { transform: scale(0.95); opacity: 0.45; }
+  50% { transform: scale(1.08); opacity: 0.78; }
+}
+
+.aura-breath {
+  animation: auraBreath 6s ease-in-out infinite;
+}
+
+@keyframes streamLine {
+  0% { transform: translateX(-35%); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.9; }
+  100% { transform: translateX(135%); opacity: 0; }
+}
+
+.flowing-beam-track {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.08), rgba(34, 197, 94, 0.22), rgba(16, 185, 129, 0.08));
+}
+
+.flowing-beam-pulse {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #4ade80, #10b981, transparent);
+  animation: streamLine 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Smooth Story Progression Active State & Ken-Burns Slow Breathing Zoom */
+@keyframes slowKenBurns {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.055); }
+}
+
+.story-card {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.65s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.65s ease;
+}
+
+.story-card.active-story-step {
+  transform: translateY(-8px) scale(1.015);
+  border-color: rgba(34, 197, 94, 0.65) !important;
+  box-shadow: 0 24px 45px -12px rgba(22, 163, 74, 0.22), 0 0 0 2px rgba(74, 222, 128, 0.28);
+}
+
+.story-card.active-story-step img {
+  animation: slowKenBurns 5s ease-in-out infinite;
+}
+
+/* Bottom gradient blend so story card illustrations dissolve seamlessly into white card body */
+.story-img-fade {
+  position: relative;
+}
+
+.story-img-fade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.72) 16%, rgba(255, 255, 255, 0) 48%);
+  pointer-events: none;
+}
+
+/* Seamless Glass Card Blending */
+.blended-glass-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(240, 253, 244, 0.65));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(134, 239, 172, 0.45);
+  box-shadow: 0 12px 32px -8px rgba(22, 163, 74, 0.08);
+  transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.blended-glass-card:hover {
+  transform: translateY(-6px);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(236, 253, 245, 0.88));
+  border-color: rgba(34, 197, 94, 0.55);
+  box-shadow: 0 22px 40px -10px rgba(22, 163, 74, 0.16);
+}
+
+/* Smooth scroll-reveal transition */
+.reveal-card {
+  opacity: 0;
+  transform: translateY(26px) scale(0.985);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-card.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ninja-float, .math-orbit-badge, .pulse-glow, .live-dot, .aura-breath, .flowing-beam-pulse {
+    animation: none !important;
+  }
+  .reveal-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

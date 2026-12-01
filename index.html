@@ -41,9 +41,12 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="styles.css?v=2.3">
+  <link rel="stylesheet" href="styles.css?v=2.6">
 </head>
 <body class="bg-white text-slate-800 antialiased selection:bg-green-400 selection:text-emerald-950">
+
+  <!-- Cinematic Top Scroll Flow Progress Thread -->
+  <div id="cinematic-scroll-progress" class="fixed top-0 left-0 h-[3px] w-0 z-50 bg-gradient-to-r from-emerald-400 via-green-500 to-teal-400 transition-all duration-150 pointer-events-none"></div>
 
   <!-- Header / Navigation (Clean White + Parrot Green Theme) -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-green-100 text-slate-800 shadow-sm transition-all">
@@ -61,12 +64,11 @@
 
       <!-- Desktop Nav Links -->
       <nav class="hidden xl:flex items-center gap-3.5 2xl:gap-5 text-xs 2xl:text-[13px] font-semibold text-slate-700 whitespace-nowrap">
+        <a href="#ninja-progression" class="hover:text-emerald-600 transition-colors">Maths Tuttu</a>
+        <a href="#highlights" class="hover:text-emerald-600 transition-colors">Highlights</a>
         <a href="#ai-math-lab" class="text-emerald-600 font-bold hover:text-emerald-500 transition-colors flex items-center gap-1"><span>⚡ AI Lab</span></a>
         <a href="#visual-maths-showcase" class="hover:text-emerald-600 transition-colors">Visual Pedagogy</a>
-        <a href="#who-is-it-for" class="hover:text-emerald-600 transition-colors">Who Is It For</a>
-        <a href="#what-you-get" class="hover:text-emerald-600 transition-colors">What You Get</a>
         <a href="#topics" class="hover:text-emerald-600 transition-colors">Topics</a>
-        <a href="#why-it-works" class="hover:text-emerald-600 transition-colors">Why 1 Session?</a>
         <a href="#faq" class="hover:text-emerald-600 transition-colors">FAQ</a>
       </nav>
 
@@ -123,12 +125,12 @@
       </div>
 
       <nav class="flex flex-col space-y-1.5 text-sm font-semibold text-slate-700">
+        <a href="#ninja-progression" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">⚡ Maths Tuttu Flow</a>
+        <a href="#highlights" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">Training Highlights</a>
         <a href="#ai-math-lab" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl text-emerald-700 font-bold bg-emerald-50 flex items-center gap-2"><span>⚡ AI Math Lab</span></a>
         <a href="#visual-maths-showcase" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">Visual Pedagogy</a>
-        <a href="#who-is-it-for" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">Who Is It For</a>
-        <a href="#what-you-get" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">What You Get</a>
         <a href="#topics" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">Topics</a>
-        <a href="#why-it-works" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">Why 1 Session?</a>
+        <a href="#book-slot" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl text-emerald-700 font-bold hover:bg-emerald-50 transition">Join Training / Enroll</a>
         <a href="#faq" onclick="toggleMobileNavMenu()" class="p-2.5 rounded-xl hover:bg-slate-50 transition">FAQ</a>
       </nav>
       <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -147,278 +149,424 @@
     </div>
   </header>
 
-  <!-- Hero Section (Light Parrot Green Theme) -->
-  <section class="relative hero-gradient bg-gradient-to-b from-emerald-50 via-green-50 to-white text-slate-900 pt-10 pb-20 lg:pt-14 lg:pb-24 overflow-hidden" style="background: radial-gradient(circle at 50% 15%, #ecfdf5 0%, #f0fdf4 50%, #ffffff 100%) !important;">
+  <!-- Hero Section (Video-Inspired Split Composition • Light White & Emerald/Parrot Green Theme) -->
+  <section class="relative hero-gradient bg-gradient-to-b from-emerald-50 via-green-50/70 to-white text-slate-900 pt-8 pb-8 lg:pt-12 lg:pb-10 overflow-hidden" style="background: radial-gradient(circle at 75% 35%, #ecfdf5 0%, #f0fdf4 45%, #ffffff 100%) !important;">
     <!-- Interactive AI Mathematical Particle Background Canvas -->
     <canvas id="math-canvas"></canvas>
 
     <!-- Background Mathematical floating watermark symbols -->
-    <div class="floating-symbol top-12 left-6 text-6xl text-emerald-500/10">√x</div>
-    <div class="floating-symbol top-24 right-12 text-7xl text-green-500/10">π</div>
-    <div class="floating-symbol bottom-20 left-16 text-7xl text-emerald-500/10">∫</div>
-    <div class="floating-symbol top-1/2 right-20 text-6xl text-green-500/10">%</div>
-    <div class="floating-symbol bottom-16 right-1/3 text-7xl text-emerald-500/10">∑</div>
-
-    <!-- =========================================================================
-         LIVING MATHEMATICS OF DAILY LIFE: HARMONIC SOUND WAVES & FIBONACCI SPIRAL
-         100% Full-Viewport-Width (Edge to Edge) & Seamlessly Blended Background
-         ========================================================================= -->
-    <div id="hero-living-math-section" class="w-full relative z-10 mb-6 overflow-hidden select-none">
-      
-      <!-- Full Screen Width Canvas Container -->
-      <div class="relative w-full h-48 sm:h-56 md:h-64 flex items-center justify-center">
-        <!-- Living Harmonic Wave Canvas: dynamic full screen width, 100% transparent, soft edge mask -->
-        <canvas id="living-math-wave-canvas" class="w-full h-full block cursor-pointer" style="mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);"></canvas>
-        
-        <!-- Floating Intuitive Badges Container (Centered comfortably within max-w-6xl) -->
-        <div class="absolute inset-0 pointer-events-none max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-between items-center py-2 sm:py-3">
-          
-          <!-- Top Row Badges -->
-          <div class="w-full flex items-center justify-between pointer-events-auto gap-3">
-            <div class="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-emerald-200/90 text-emerald-950 text-[10px] sm:text-xs font-semibold shadow-md shadow-emerald-950/5 flex items-center gap-1.5 sm:gap-2 transition-transform hover:scale-105">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-              <span class="sm:hidden">🎧 <strong>Voice &amp; Music:</strong> y = A·sin(ωt)</span>
-              <span class="hidden sm:inline">🎧 <strong>WhatsApp Voice &amp; Music:</strong> y = A·sin(ωt)</span>
-            </div>
-            
-            <div class="px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-emerald-200/90 text-emerald-950 text-[11px] sm:text-xs font-semibold shadow-md shadow-emerald-950/5 flex items-center gap-2 transition-transform hover:scale-105 hidden sm:flex">
-              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-              <span>🌿 <strong>Nature &amp; Growth:</strong> Golden Ratio Φ = 1.618</span>
-            </div>
-          </div>
-
-          <!-- Bottom Intuition Insight Badge -->
-          <div class="pointer-events-auto px-3.5 sm:px-5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-emerald-300 text-emerald-950 text-[10px] sm:text-xs font-semibold shadow-lg shadow-emerald-950/5 flex items-center gap-2 max-w-[92vw] text-center transition-transform hover:scale-105">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
-            <span>
-              <span class="sm:hidden"><strong>Trigonometry in Life:</strong> Sound &amp; Voice are Sine Waves</span>
-              <span class="hidden sm:inline"><strong>School Trigonometry in Daily Life:</strong> Sound, Voice &amp; Music are living Sine Waves</span>
-            </span>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
+    <div class="floating-symbol top-12 left-6 text-5xl text-emerald-500/10">√x</div>
+    <div class="floating-symbol top-24 right-12 text-6xl text-green-500/10">π</div>
+    <div class="floating-symbol bottom-24 left-16 text-6xl text-emerald-500/10">∫</div>
+    <div class="floating-symbol bottom-20 right-1/3 text-6xl text-emerald-500/10">∑</div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
-      <!-- Top Session Tagline Badge -->
-      <div class="flex justify-center mb-6">
-        <div class="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-emerald-100/90 border border-green-300 text-emerald-800 text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-sm">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-          <span>MATHS SPECIAL TOPIC SESSION</span>
-        </div>
-      </div>
+      <!-- Video-Style Split Hero Grid: Left Bold Headline, Subheadline & CTAs + Right Maths Ninja Mascot -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
 
-      <!-- Main Headline -->
-      <div class="text-center max-w-4xl mx-auto mb-6">
-        <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold font-heading tracking-tight leading-[1.1] mb-6 text-slate-900">
-          CRACK ANY MATHS TOPIC <br class="hidden sm:block">
-          <span class="parrot-gradient-text uppercase">IN JUST 1 SESSION!</span>
-        </h1>
-        <p class="text-lg sm:text-2xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed">
-          Become a Pro in Your Weakest Area &bull; <span class="text-emerald-700 font-bold">1 Session. 1 Topic. Complete Mastery.</span>
-        </p>
-      </div>
+        <!-- Left Column: Bold Headline, Subheadline, Pill CTA & 4 Mini Feature Icons -->
+        <div class="lg:col-span-6 space-y-6 text-left">
 
-      <!-- Attention Callout Box (from poster) -->
-      <div class="max-w-3xl mx-auto mb-10">
-        <div class="relative p-1 rounded-2xl bg-gradient-to-r from-green-400 via-emerald-300 to-green-400 shadow-xl shadow-green-500/10">
-          <div class="bg-white rounded-xl p-5 sm:p-6 text-center border border-green-100">
-            <div class="inline-flex items-center gap-2 text-emerald-700 font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-1">
-              <i data-lucide="alert-circle" class="w-4 h-4"></i>
-              <span>ATTENTION PARENTS &amp; ASPIRANTS:</span>
-            </div>
-            <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-              Is a single tough topic pulling down your overall maths scores?
-            </div>
-            <p class="text-slate-600 text-xs sm:text-sm mt-2 max-w-xl mx-auto">
-              Don't let one stubborn chapter in Algebra, Geometry, or Time &amp; Work damage your board aggregate or competitive exam rank. Fix it permanently in one targeted, intensive sitting.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Hero Two-Column Grid: Left Features & CTA + Right Poster Card & Classroom Preview -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        
-        <!-- Left Column: Highlights & Quick Booking -->
-        <div class="lg:col-span-7 space-y-6">
-          
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="glass-panel p-4 rounded-xl flex items-start gap-3">
-              <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <i data-lucide="target" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900 text-base">Laser-Targeted</h4>
-                <p class="text-xs text-slate-600">We don't waste time on chapters you already know. Only your exact roadblock.</p>
-              </div>
-            </div>
-
-            <div class="glass-panel p-4 rounded-xl flex items-start gap-3">
-              <div class="w-10 h-10 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
-                <i data-lucide="zap" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900 text-base">Speed &amp; Mind Tricks</h4>
-                <p class="text-xs text-slate-600">Learn mental formulas &amp; shortcut hacks to solve questions in under 45 seconds.</p>
-              </div>
-            </div>
-
-            <div class="glass-panel p-4 rounded-xl flex items-start gap-3">
-              <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <i data-lucide="file-check-2" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900 text-base">PYQs &amp; Exam Traps</h4>
-                <p class="text-xs text-slate-600">Crack handpicked previous year questions and avoid common calculation traps.</p>
-              </div>
-            </div>
-
-            <div class="glass-panel p-4 rounded-xl flex items-start gap-3">
-              <div class="w-10 h-10 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
-                <i data-lucide="user-check" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900 text-base">Zero Hesitation</h4>
-                <p class="text-xs text-slate-600">Ask any basic doubt without shame. Step-by-step clarity until you feel confident.</p>
-              </div>
-            </div>
+          <!-- Eyebrow Tag -->
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/90 border border-green-300/80 text-emerald-800 text-[11px] sm:text-xs font-extrabold tracking-wider uppercase shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
+            <span>MATHS TUTTU TRAINING &bull; 1 SESSION. 1 TOPIC.</span>
           </div>
 
-          <!-- Hero Action Buttons -->
-          <div class="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-            <a href="#book-slot" class="px-8 py-4 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-extrabold text-base text-center shadow-lg shadow-green-600/25 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-              <i data-lucide="calendar" class="w-5 h-5"></i>
-              <span>Book Your Slot Now</span>
+          <!-- Bold Hero Headline (Mirrors video's clean, impactful typography) -->
+          <h1 class="text-4xl sm:text-5xl xl:text-6xl font-black font-heading tracking-tight leading-[1.06] text-slate-900">
+            MASTER MATHS WITH <br>
+            <span class="parrot-gradient-text uppercase">SPEED &amp; CONFIDENCE.</span>
+          </h1>
+
+          <!-- Concise Subheadline for School Learners & Exam Aspirants -->
+          <p class="text-base sm:text-lg text-slate-600 font-medium leading-relaxed max-w-xl">
+            Watch <strong class="text-emerald-800">Maths Tuttu</strong> slice through tough equations using smart shortcuts, clear logic, and 45-second speed. Tailored for <strong class="text-slate-800">School Students (Classes 5–12)</strong> &amp; <strong class="text-slate-800">Competitive Exam Aspirants (PSC, SSC, RRB)</strong>.
+          </p>
+
+          <!-- Primary Video-Style Green Pill CTA + Secondary Action -->
+          <div class="pt-1 flex flex-wrap items-center gap-3.5 sm:gap-4">
+            <a href="#book-slot" class="px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 hover:from-green-500 hover:to-emerald-500 text-white font-black text-sm sm:text-base shadow-xl shadow-green-600/25 transition-all transform hover:-translate-y-0.5 flex items-center gap-2.5 pulse-glow">
+              <span>Join Training / Enroll Now</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
 
-            <a href="https://wa.me/918590987327?text=Hi!%20I%20want%20to%20book%20a%20Maths%20Special%20Topic%20Session.%20My%20topic%20is:" 
+            <a href="https://wa.me/918590987327?text=Hi!%20I%20want%20to%20join%20the%20SIMMATHS%20Maths%20Tuttu%20Training." 
                target="_blank"
-               class="px-6 py-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-base text-center transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-800/20">
-              <i data-lucide="message-circle" class="w-5 h-5"></i>
+               class="px-5 py-3.5 rounded-full bg-white hover:bg-emerald-50 text-emerald-800 font-bold text-sm border border-emerald-300 shadow-sm transition-all flex items-center gap-2">
+              <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
               <span>WhatsApp: 8590987327</span>
             </a>
 
-            <button type="button" class="open-poster-btn px-5 py-4 rounded-xl bg-white hover:bg-green-50 text-slate-800 font-semibold text-sm text-center border border-green-300 transition-all flex items-center justify-center gap-2 shadow-sm">
+            <button type="button" class="open-poster-btn px-4 py-3 rounded-full text-slate-600 hover:text-emerald-800 hover:bg-emerald-50/80 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
               <i data-lucide="image" class="w-4 h-4 text-emerald-600"></i>
               <span>View Poster</span>
             </button>
           </div>
 
-          <!-- Trust Badges -->
-          <div class="flex flex-wrap items-center gap-6 pt-2 text-xs text-slate-600 font-medium">
-            <div class="flex items-center gap-2">
-              <div class="flex -space-x-1">
-                <span class="inline-block w-6 h-6 rounded-full bg-emerald-500 border border-white text-[10px] font-bold text-white text-center leading-6">★</span>
-                <span class="inline-block w-6 h-6 rounded-full bg-green-500 border border-white text-[10px] font-bold text-white text-center leading-6">★</span>
-                <span class="inline-block w-6 h-6 rounded-full bg-teal-500 border border-white text-[10px] font-bold text-white text-center leading-6">★</span>
+          <!-- 4 Clean Mini-Feature Strip below CTAs (Directly mirroring video hero's bottom-left 4-icon bar) -->
+          <div class="pt-5 mt-2 border-t border-emerald-200/70 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <i data-lucide="zap" class="w-4 h-4"></i>
               </div>
-              <span class="font-bold text-slate-900">4.9/5 Rating</span>
-              <span class="text-slate-500">from 500+ students</span>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">45s Shortcuts</div>
+                <div class="text-[11px] text-slate-500 leading-tight">Mental tricks</div>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 text-emerald-700 font-bold">
-              <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
-              <span>100% Concept Guarantee</span>
+
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
+                <i data-lucide="video" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">Live Batches</div>
+                <div class="text-[11px] text-slate-500 leading-tight">1-on-1 &amp; group</div>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 text-emerald-700 font-bold">
-              <i data-lucide="clock" class="w-4 h-4 text-emerald-600"></i>
-              <span id="live-slots-counter">3 Slots Left For Today</span>
+
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">School &amp; PSC</div>
+                <div class="text-[11px] text-slate-500 leading-tight">Boards to SSC</div>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-emerald-800" id="live-slots-counter">3 Slots Left</div>
+                <div class="text-[11px] text-slate-500 leading-tight">★ 4.9/5 Rated</div>
+              </div>
             </div>
           </div>
 
         </div>
 
-        <!-- Right Column: Interactive Poster Card Preview -->
-        <div class="lg:col-span-5">
-          <div class="relative group">
-            <div class="absolute -inset-1 bg-gradient-to-r from-green-400 to-emerald-400 rounded-3xl blur-xl opacity-30 group-hover:opacity-50 transition duration-500"></div>
+        <!-- Right Column: Dynamic Articulated 4K Maths Tuttu Rig Stage (Fly-In + Lock + Arm & Ruler-Sword Swing) -->
+        <div class="lg:col-span-6 relative flex items-center justify-center">
+          <!-- Breathing Emerald Energy Aura behind Tuttu -->
+          <div class="absolute inset-4 bg-gradient-to-tr from-green-300/40 via-emerald-200/35 to-teal-200/25 rounded-full blur-3xl pointer-events-none aura-breath"></div>
+
+          <!-- Interactive 4K Articulated Character Stage -->
+          <div id="ninja-hero-stage" onclick="triggerNinjaSlice(this)" class="relative w-full max-w-[360px] sm:max-w-[490px] lg:max-w-[540px] aspect-square mx-auto cursor-pointer group overflow-visible">
             
-            <div class="relative rounded-2xl overflow-hidden bg-white border border-green-200 shadow-xl">
-              <!-- Poster Card Header Bar -->
-              <div class="bg-emerald-50 px-4 py-3 border-b border-green-100 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="w-3 h-3 rounded-full bg-rose-400"></span>
-                  <span class="w-3 h-3 rounded-full bg-amber-400"></span>
-                  <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                  <span class="text-xs font-bold text-emerald-950 ml-2">Official Program Poster</span>
-                </div>
-                <button type="button" class="open-poster-btn text-xs text-emerald-700 hover:text-emerald-900 font-bold flex items-center gap-1">
-                  <span>Zoom Full View</span>
-                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
+            <!-- Instant Fallback Sprite (Hidden seamlessly once 5 skeletal rig bones initialize) -->
+            <img 
+              id="ninja-hero-img"
+              src="maths-ninja-hero.png?v=4" 
+              onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='assets/maths-ninja-hero.png?v=4';}"
+              alt="SIMMATHS Maths Tuttu Mascot flying in and swinging ruler sword" 
+              class="w-full h-full object-contain ninja-hero-blend select-none transition-opacity duration-300"
+            >
 
-              <!-- Poster Image Preview -->
-              <div class="relative cursor-pointer overflow-hidden open-poster-btn group/img aspect-[3/4] bg-emerald-50/50">
-                <img 
-                  src="poster.jpg?v=2" 
-                  onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='assets/poster.jpg?v=2';}"
-                  alt="Maths Special Topic Session Poster" 
-                  class="w-full h-full object-cover object-top transition duration-500 group-hover/img:scale-105"
-                >
-                <div class="absolute inset-0 bg-gradient-to-t from-emerald-950/40 via-transparent to-transparent opacity-60 group-hover/img:opacity-40 transition-opacity"></div>
-                
-                <!-- Overlay Button -->
-                <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between bg-white/95 backdrop-blur-md px-4 py-3 rounded-xl border border-green-200 text-xs shadow-lg">
-                  <div>
-                    <div class="font-extrabold text-emerald-800 uppercase tracking-wide">Maths Special Topic Session</div>
-                    <div class="text-slate-600 text-xs">Call / WhatsApp: <strong class="text-emerald-700">8590987327</strong></div>
-                  </div>
-                  <span class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center gap-1 shadow-md">
-                    <span>Enlarge</span>
-                    <i data-lucide="external-link" class="w-3 h-3"></i>
-                  </span>
-                </div>
-              </div>
+            <!-- Unified 4K HiDPI Skeletal Character + Katana Slash Canvas -->
+            <canvas id="tuttu-sword-canvas" class="absolute -inset-6 sm:-inset-10 w-[calc(100%+3rem)] sm:w-[calc(100%+5rem)] h-[calc(100%+3rem)] sm:h-[calc(100%+5rem)] pointer-events-none z-20"></canvas>
 
+            <!-- Floating Interactive Slice Pills (School & Competitive Speed Badges) -->
+            <div class="hidden sm:flex items-center gap-2 absolute top-3 left-0 px-3.5 py-2 rounded-2xl bg-white/85 backdrop-blur-md border border-emerald-200/80 shadow-lg text-xs font-extrabold text-slate-800 math-orbit-badge z-30">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span>⚡ 98 × 97 = <span class="text-emerald-700 font-mono">9506</span> in 2s</span>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-2 absolute bottom-9 right-0 px-3.5 py-2 rounded-2xl bg-white/85 backdrop-blur-md border border-green-300/80 shadow-lg text-xs font-extrabold text-slate-800 math-orbit-badge z-30">
+              <span class="text-emerald-600">✓</span>
+              <span>Logic + Speed = <span class="text-emerald-700">100% Mastery</span></span>
+            </div>
+
+            <!-- Interactive Replay & Slice Hint Pill -->
+            <div class="absolute bottom-1 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-30 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-emerald-200 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1.5 opacity-95 group-hover:opacity-100 transition whitespace-nowrap">
+              <i data-lucide="sparkles" class="w-3 h-3 text-emerald-600"></i>
+              <span>Click Tuttu to Fly &amp; Swing Sword</span>
             </div>
           </div>
         </div>
 
       </div>
-
     </div>
+
+    <!-- Subtle Seamless Living Harmonic Math Wave Ribbon at Bottom of Hero -->
+    <div id="hero-living-math-section" class="w-full relative z-10 mt-4 overflow-hidden select-none opacity-90">
+      <div class="relative w-full h-32 sm:h-40 flex items-center justify-center">
+        <canvas id="living-math-wave-canvas" class="w-full h-full block cursor-pointer" style="mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);"></canvas>
+      </div>
+    </div>
+
   </section>
 
-  <!-- Marquee Ticker: Pick Your Topic (Parrot Green Ribbon) -->
-  <div class="bg-gradient-to-r from-emerald-900 via-green-800 to-emerald-900 border-y border-green-400/30 py-3.5 marquee-wrapper text-white shadow-inner">
-    <div class="marquee-content items-center text-xs sm:text-sm font-bold tracking-wide uppercase text-green-100">
-      <span class="text-emerald-300 font-extrabold px-4">PICK YOUR TOPIC:</span>
-      <span class="px-3">Algebra</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Geometry &amp; Theorems</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Trigonometry &amp; Identities</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Time &amp; Work (LCM Method)</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Percentages &amp; Profit Loss</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Ratio &amp; Proportion</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Data Interpretation (DI)</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Mensuration (2D &amp; 3D)</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Number Systems &amp; Divisibility</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Speed Maths &amp; Vedic Shortcuts</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Heights &amp; Distances</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Permutations &amp; Probability</span> <span class="text-emerald-400">•</span>
+  <!-- Soft Translucent Blended Marquee Ticker: Pick Your Topic -->
+  <div class="bg-gradient-to-r from-emerald-50/75 via-green-100/55 to-emerald-50/75 backdrop-blur-sm py-3.5 marquee-wrapper text-emerald-950">
+    <div class="marquee-content items-center text-xs sm:text-sm font-bold tracking-wide uppercase text-emerald-800">
+      <span class="text-emerald-700 font-black px-4">PICK YOUR TOPIC:</span>
+      <span class="px-3">Algebra</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Geometry &amp; Theorems</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Trigonometry &amp; Identities</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Time &amp; Work (LCM Method)</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Percentages &amp; Profit Loss</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Ratio &amp; Proportion</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Data Interpretation (DI)</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Mensuration (2D &amp; 3D)</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Number Systems &amp; Divisibility</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Speed Maths &amp; Vedic Shortcuts</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Heights &amp; Distances</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Permutations &amp; Probability</span> <span class="text-emerald-500">•</span>
 
       <!-- Duplicate for infinite seamless scroll -->
-      <span class="text-emerald-300 font-extrabold px-4">PICK YOUR TOPIC:</span>
-      <span class="px-3">Algebra</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Geometry &amp; Theorems</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Trigonometry &amp; Identities</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Time &amp; Work (LCM Method)</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Percentages &amp; Profit Loss</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Ratio &amp; Proportion</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Data Interpretation (DI)</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Mensuration (2D &amp; 3D)</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Number Systems &amp; Divisibility</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Speed Maths &amp; Vedic Shortcuts</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Heights &amp; Distances</span> <span class="text-emerald-400">•</span>
-      <span class="px-3">Permutations &amp; Probability</span> <span class="text-emerald-400">•</span>
+      <span class="text-emerald-700 font-black px-4">PICK YOUR TOPIC:</span>
+      <span class="px-3">Algebra</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Geometry &amp; Theorems</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Trigonometry &amp; Identities</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Time &amp; Work (LCM Method)</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Percentages &amp; Profit Loss</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Ratio &amp; Proportion</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Data Interpretation (DI)</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Mensuration (2D &amp; 3D)</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Number Systems &amp; Divisibility</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Speed Maths &amp; Vedic Shortcuts</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Heights &amp; Distances</span> <span class="text-emerald-500">•</span>
+      <span class="px-3">Permutations &amp; Probability</span> <span class="text-emerald-500">•</span>
     </div>
   </div>
 
-  <!-- AI Interactive Mathematical Lab & Visualizer (White + Light Parrot Green) -->
-  <section id="ai-math-lab" class="py-20 bg-gradient-to-b from-white via-emerald-50/50 to-white text-slate-900 relative overflow-hidden border-b border-green-100">
+  <!-- =========================================================================
+       STORY / PROGRESSION FLOW (Cinematic Auto-Flowing 4-Card Progression)
+       ========================================================================= -->
+  <section id="ninja-progression" class="py-16 sm:py-20 bg-gradient-to-b from-white via-emerald-50/20 to-emerald-50/45 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+      <!-- Section Heading (Mirrors video's clean centered typography) -->
+      <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-14 reveal-card">
+        <div class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-700 mb-2">
+          THE MATHS TUTTU WAY
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black font-heading tracking-tight text-slate-900">
+          From Math Fear to <span class="parrot-gradient-text">Exam Mastery</span>
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base mt-3 max-w-2xl mx-auto">
+          Watch our 4-step Maths Tuttu progression flow seamlessly—turning tough school chapters and competitive exam bottlenecks into fast, confident wins.
+        </p>
+      </div>
+
+      <!-- Flowing Emerald Energy Connector Line (Desktop) -->
+      <div class="hidden lg:block relative max-w-5xl mx-auto mb-3 h-1 rounded-full flowing-beam-track">
+        <div class="flowing-beam-pulse rounded-full"></div>
+      </div>
+
+      <!-- 4-Column Visual Progression Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+
+        <!-- Step 1 -->
+        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+            <div class="ninja-slash-beam"></div>
+            <img src="assets/ninja-step-1.jpg" alt="Step 1: Overcoming Math Fear" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+            <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-emerald-900 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+              Step 01
+            </span>
+          </div>
+          <div class="p-5 sm:p-6 pt-3 flex-1 flex flex-col justify-between bg-white">
+            <div>
+              <div class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1">Overcome Fear</div>
+              <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Slice Confusion into Clarity</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Start from zero hesitation. We untangle scary formulas and word problems into simple visual building blocks.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-emerald-50 flex items-center justify-between text-[11px] font-bold text-emerald-700">
+              <span>Zero Hesitation</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+            <div class="ninja-slash-beam"></div>
+            <img src="assets/ninja-step-2.jpg" alt="Step 2: Building Strong Core Logic" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+            <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-emerald-900 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+              Step 02
+            </span>
+          </div>
+          <div class="p-5 sm:p-6 pt-3 flex-1 flex flex-col justify-between bg-white">
+            <div>
+              <div class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1">Core Logic</div>
+              <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Master Visual Principles</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Understand the <em>why</em> behind Algebra, Geometry, and Trigonometry—so you never blank out on twisted exam questions.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-emerald-50 flex items-center justify-between text-[11px] font-bold text-emerald-700">
+              <span>First-Principles Thinking</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+            <div class="ninja-slash-beam"></div>
+            <img src="assets/ninja-step-3.jpg" alt="Step 3: Mental Math Speed Shortcuts" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+            <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+              Step 03
+            </span>
+          </div>
+          <div class="p-5 sm:p-6 pt-3 flex-1 flex flex-col justify-between bg-white">
+            <div>
+              <div class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1">Speed Hacks</div>
+              <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Mental Math Shortcuts</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Apply Maths Tuttu Vedic shortcuts, unit-digit checks, and option elimination to cut 3-minute sums down to 30 seconds.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-emerald-50 flex items-center justify-between text-[11px] font-bold text-emerald-700">
+              <span>3x Faster Solving</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+            <div class="ninja-slash-beam"></div>
+            <img src="assets/ninja-step-4.jpg" alt="Step 4: Fast Accurate Results" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+            <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-green-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+              Step 04
+            </span>
+          </div>
+          <div class="p-5 sm:p-6 pt-3 flex-1 flex flex-col justify-between bg-white">
+            <div>
+              <div class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1">Peak Accuracy</div>
+              <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Fast, Accurate Results</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Walk into Class 5–12 Board exams or PSC/SSC/RRB/Banking tests ready to score full marks with calm speed.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-emerald-50 flex items-center justify-between text-[11px] font-bold text-emerald-700">
+              <span>Score Breakthrough</span>
+              <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       HIGHLIGHTS / CARDS GRID (Clean Seamless Blended Cards)
+       ========================================================================= -->
+  <section id="highlights" class="py-16 sm:py-20 bg-gradient-to-b from-emerald-50/45 via-green-50/25 to-white relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 reveal-card">
+        <div class="max-w-2xl">
+          <div class="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-700 mb-2">
+            WHY LEARNERS CHOOSE SIMMATHS
+          </div>
+          <h2 class="text-3xl sm:text-4xl lg:text-5xl font-black font-heading text-slate-900 tracking-tight">
+            Built for <span class="parrot-gradient-text">Sharp Speed &amp; Real Mastery</span>
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button type="button" class="open-poster-btn px-5 py-2.5 rounded-full bg-white hover:bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm border border-emerald-200 shadow-sm transition flex items-center gap-2">
+            <i data-lucide="maximize-2" class="w-4 h-4 text-emerald-600"></i>
+            <span>View Official Program Poster</span>
+          </button>
+          <a href="#book-slot" class="px-6 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+            <span>Enroll in Batch</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- 4 Clean Highlight Cards (Seamless Blended Glass Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+        <!-- Card 1: Live Interactive Classes -->
+        <div class="blended-glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between reveal-card">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-green-600/20 mb-5">
+              <i data-lucide="video" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Live Interactive Classes</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              1-on-1 &amp; micro-batch sessions over Google Meet with interactive digital whiteboard, automated links, and zero-lag visual explanations.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-emerald-100/70 text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Auto Meet Dispatch 5m Prior</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Speed Math Shortcuts -->
+        <div class="blended-glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between reveal-card">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 mb-5">
+              <i data-lucide="zap" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Speed Math Shortcuts</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Learn Maths Tuttu mental calculation formulas, criss-cross Vedic multiplication, and fast option-elimination hacks to save precious exam minutes.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-emerald-100/70 text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            <span>Under 45-Second Solves</span>
+          </div>
+        </div>
+
+        <!-- Card 3: School & Competitive Exam Coverage -->
+        <div class="blended-glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between reveal-card">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-600 to-emerald-700 text-white flex items-center justify-center shadow-lg shadow-green-700/20 mb-5">
+              <i data-lucide="award" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">School &amp; Exam Coverage</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Dedicated coaching tracks for Classes 5–12 (CBSE, ICSE &amp; State Boards) alongside high-speed Quant training for PSC, SSC, MTS, RRB &amp; Banking.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-emerald-100/70 text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+            <span>Boards + Govt Exams</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Step-by-Step Practice & Doubt Support -->
+        <div class="blended-glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between reveal-card">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20 mb-5">
+              <i data-lucide="help-circle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mb-2 font-heading">Practice &amp; Doubt Support</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Solve curated PYQs, avoid common examiner traps, receive PDF formula cheatsheets, and ask any fundamental doubt without hesitation.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-emerald-100/70 text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Handpicked PYQs + PDF Notes</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- AI Interactive Mathematical Lab & Visualizer (Seamless Blend from Highlights) -->
+  <section id="ai-math-lab" class="py-20 bg-gradient-to-b from-white via-emerald-50/45 to-slate-50/70 text-slate-900 relative overflow-hidden">
     <!-- Ambient glow orbs -->
     <div class="absolute -top-32 -left-32 w-96 h-96 bg-green-400/10 rounded-full blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-emerald-300/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -1267,22 +1415,23 @@
     </div>
   </section>
 
-  <!-- Interactive Booking Form Section -->
-  <section id="book-slot" class="py-20 bg-slate-100 relative">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+  <!-- Interactive Registration & Batch Enrollment Section -->
+  <section id="book-slot" class="py-16 sm:py-20 bg-gradient-to-b from-slate-50 via-emerald-50/30 to-slate-100 relative">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 reveal-card">
       
-      <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-white rounded-3xl shadow-2xl border border-emerald-200 overflow-hidden">
         
         <!-- Form Header Banner (Parrot Green & Emerald Theme) -->
         <div class="bg-gradient-to-r from-emerald-900 via-green-800 to-emerald-900 p-6 sm:p-8 text-center text-white">
-          <div class="inline-block px-4 py-1 rounded-full bg-emerald-950 text-emerald-300 font-black text-xs uppercase tracking-widest mb-2">
-            Limited Slots Available
+          <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-950 text-emerald-300 font-black text-xs uppercase tracking-widest mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>Open Onboarding &bull; Limited Slots</span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-black font-heading tracking-tight">
-            BOOK YOUR SLOT NOW!
+            JOIN TRAINING / ENROLL NOW
           </h2>
-          <p class="text-emerald-100 font-semibold text-sm sm:text-base mt-1">
-            Select your topic &amp; lock your timing before slots fill up!
+          <p class="text-emerald-100 font-semibold text-sm sm:text-base mt-1 max-w-xl mx-auto">
+            Select your track (School, Competitive Exam, or Speed Math) &amp; lock your live batch slot in 30 seconds!
           </p>
 
           <div class="mt-4 pt-4 border-t border-green-300/30 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
@@ -1316,7 +1465,7 @@
                 id="form-name" 
                 required 
                 placeholder="e.g. Rahul Sharma / Parent Name"
-                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm outline-none transition"
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition"
               >
             </div>
 
@@ -1330,7 +1479,7 @@
                 id="form-phone" 
                 required 
                 placeholder="e.g. 9876543210"
-                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm outline-none transition"
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition"
               >
             </div>
 
@@ -1338,21 +1487,20 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             
-            <!-- Student Category / Class -->
+            <!-- Track / Level -->
             <div>
               <label for="form-category" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">
-                Category / Current Class *
+                Track / Learning Level *
               </label>
               <select 
                 id="form-category" 
-                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm outline-none transition bg-white"
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition bg-white"
               >
-                <option value="School Student (Class 9-10 Boards)">School Student (Class 9-10 Boards)</option>
-                <option value="School Student (Class 11-12 Boards)">School Student (Class 11-12 Boards)</option>
-                <option value="School Student (Class 5-8 Middle School)">School Student (Class 5-8 Middle School)</option>
-                <option value="Competitive Aspirant (PSC / SSC / MTS)">Competitive Aspirant (PSC / SSC / MTS)</option>
-                <option value="Competitive Aspirant (Banking / RRB)">Competitive Aspirant (Banking / RRB)</option>
-                <option value="General Maths Learner / Foundation">General Maths Learner / Foundation</option>
+                <option value="School Student (Classes 5-12 & Boards)">School Student (Classes 5–12 &amp; Boards)</option>
+                <option value="Competitive Exam (PSC / SSC / RRB / Banking)">Competitive Exam (PSC / SSC / RRB / Banking)</option>
+                <option value="Speed Math & Mental Tricks Mastery">Speed Math &amp; Mental Tricks Mastery</option>
+                <option value="School Student (Class 9-10 Boards)">School Student (Class 9–10 Focus)</option>
+                <option value="School Student (Class 11-12 Boards)">School Student (Class 11–12 Focus)</option>
               </select>
             </div>
 
@@ -1363,7 +1511,7 @@
               </label>
               <select 
                 id="form-topic" 
-                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm outline-none transition bg-white"
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition bg-white"
               >
                 <option value="Algebra">Algebra (Linear, Quadratic &amp; Identities)</option>
                 <option value="Geometry & Mensuration">Geometry &amp; Mensuration (Theorems &amp; 3D)</option>
@@ -1381,32 +1529,47 @@
 
           <!-- Custom Topic Input (Hidden by default, shown when Other is picked) -->
           <div id="custom-topic-wrapper" class="hidden">
-            <label for="custom-topic-text" class="block text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-2">
+            <label for="custom-topic-text" class="block text-xs font-extrabold uppercase tracking-wider text-emerald-700 mb-2">
               Specify Your Topic or Chapter Name
             </label>
             <input 
               type="text" 
               id="custom-topic-text" 
               placeholder="e.g. Coordinate Geometry Section Formula or Boats & Streams"
-              class="w-full px-4 py-3 rounded-xl border border-amber-300 focus:ring-2 focus:ring-amber-500 text-sm outline-none transition bg-amber-50/50"
+              class="w-full px-4 py-3 rounded-xl border border-emerald-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition bg-emerald-50/50"
             >
           </div>
 
-          <!-- Preferred Time -->
-          <div>
-            <label for="form-time" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">
-              Preferred Timing / Day
-            </label>
-            <select 
-              id="form-time" 
-              class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm outline-none transition bg-white"
-            >
-              <option value="This Weekend (Morning 10 AM - 12 PM)">This Weekend (Morning 10 AM - 12 PM)</option>
-              <option value="This Weekend (Afternoon 2 PM - 4 PM)">This Weekend (Afternoon 2 PM - 4 PM)</option>
-              <option value="This Weekend (Evening 6 PM - 8 PM)">This Weekend (Evening 6 PM - 8 PM)</option>
-              <option value="Weekday Evening (Flexible)">Weekday Evening (Flexible)</option>
-              <option value="Earliest Available Slot">Earliest Available Slot (Immediate)</option>
-            </select>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <!-- Preferred Time -->
+            <div>
+              <label for="form-time" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">
+                Preferred Batch Timing
+              </label>
+              <select 
+                id="form-time" 
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition bg-white"
+              >
+                <option value="This Weekend (Morning 10 AM - 12 PM)">This Weekend (Morning 10 AM - 12 PM)</option>
+                <option value="This Weekend (Afternoon 2 PM - 4 PM)">This Weekend (Afternoon 2 PM - 4 PM)</option>
+                <option value="This Weekend (Evening 6 PM - 8 PM)">This Weekend (Evening 6 PM - 8 PM)</option>
+                <option value="Weekday Evening (Flexible)">Weekday Evening (Flexible)</option>
+                <option value="Earliest Available Slot">Earliest Available Slot (Immediate)</option>
+              </select>
+            </div>
+
+            <!-- Optional Email for Meet Dispatch -->
+            <div>
+              <label for="form-email" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">
+                Email Address (Optional, for Meet Link)
+              </label>
+              <input 
+                type="email" 
+                id="form-email" 
+                placeholder="e.g. student@gmail.com"
+                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition"
+              >
+            </div>
           </div>
 
           <!-- Booking Actions -->
@@ -1414,19 +1577,19 @@
             <button 
               type="submit" 
               id="btn-whatsapp-booking"
-              class="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-black text-base shadow-lg shadow-emerald-700/30 flex items-center justify-center gap-3 transition transform hover:-translate-y-0.5">
-              <i data-lucide="message-circle" class="w-5 h-5"></i>
-              <span>Book Your Slot via WhatsApp Instantly</span>
+              class="w-full py-4 px-6 rounded-full bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 hover:from-green-500 hover:to-emerald-500 text-white font-black text-base shadow-xl shadow-green-600/30 flex items-center justify-center gap-3 transition transform hover:-translate-y-0.5">
+              <i data-lucide="message-circle" class="w-5 h-5 fill-current"></i>
+              <span>Join Training &amp; Enroll via WhatsApp →</span>
             </button>
 
-            <div class="flex items-center justify-center gap-4 text-xs text-slate-500 pt-2">
+            <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 pt-2">
               <span class="flex items-center gap-1">
                 <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
                 <span>No spam guaranteed</span>
               </span>
               <span>&bull;</span>
               <span class="flex items-center gap-1">
-                <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+                <i data-lucide="zap" class="w-4 h-4 text-emerald-600"></i>
                 <span>Fast response within 15 minutes</span>
               </span>
             </div>
@@ -1827,7 +1990,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="app.js?v=3.4"></script>
+  <script src="app.js?v=4.1"></script>
   <script>
     function toggleMobileNavMenu() {
       var drawer = document.getElementById('mobile-nav-drawer');

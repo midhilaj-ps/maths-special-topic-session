@@ -1302,14 +1302,14 @@ function initTuttuSwordCinematicFX() {
   window.addEventListener('resize', resize);
   resize();
 
-  // Load all 7 articulated 2048px RGBA rig parts (Body, Head, Arms, Legs, Ribbons)
+  // Load all 7 cleanly separated, hip-joint connected RGBA rig parts
   const rigPaths = {
-    body: 'assets/rig/tuttu-body.png?v=3',
+    body: 'assets/rig/tuttu-body.png?v=4',
     head: 'assets/rig/tuttu-head.png?v=2',
-    rArm: 'assets/rig/tuttu-right-arm-sword.png?v=2',
-    lArm: 'assets/rig/tuttu-left-arm.png?v=2',
-    lLeg: 'assets/rig/tuttu-left-leg.png?v=2',
-    rLeg: 'assets/rig/tuttu-right-leg.png?v=2',
+    rArm: 'assets/rig/tuttu-right-arm-sword.png?v=4',
+    lArm: 'assets/rig/tuttu-left-arm.png?v=4',
+    lLeg: 'assets/rig/tuttu-left-leg.png?v=4',
+    rLeg: 'assets/rig/tuttu-right-leg.png?v=4',
     ribbon: 'assets/rig/tuttu-ribbon.png?v=2'
   };
   const rigImgs = {};
@@ -1337,8 +1337,12 @@ function initTuttuSwordCinematicFX() {
     { q: '98 × 97 = ?', a: '9506 ⚡' },
     { q: 'x² − 9 = 0', a: 'x = ±3 ✓' },
     { q: '35² = ?', a: '1225 ⚡' },
+    { q: '15% × 400', a: '= 60 ⚡' },
+    { q: '√625 = ?', a: '25 ✓' },
     { q: 'sin²θ + cos²θ', a: '= 1 ✓' },
-    { q: '15% × 400', a: '= 60 ⚡' }
+    { q: '99 × 98 = ?', a: '9702 ⚡' },
+    { q: '12 × 15 = ?', a: '180 ✓' },
+    { q: '25² = ?', a: '625 ⚡' }
   ];
 
   let eqIdx = 0;
@@ -1358,19 +1362,51 @@ function initTuttuSwordCinematicFX() {
     });
   }
 
-  // Timeline state machine:
-  // mode = 'full' (0.0 -> 2.3s: Fly-In -> Lock -> Sword Swing) or 'swing' (1.05 -> 2.3s: Windup -> Swing)
+  // Timeline & Question-Monster Wave state machine:
+  // 1) Intro Fly-In: "Hi! I'm Maths Tuttu!" -> First Enemy Slice
+  // 2) Infinite 3D Combat Waves: Turn, Flip Upside-Down, Spin & Slice 3 Question Enemies per wave!
+  const LOOP_DURATION = 10.2;
+  let loopT = 0;
+  let lastLoopSlashAct = -1;
+
+  const ENEMY_SLOTS = [
+    { nx: 0.21, ny: 0.40, phase: 0.0, tint: 'rose' },
+    { nx: 0.79, ny: 0.28, phase: 2.1, tint: 'amber' },
+    { nx: 0.24, ny: 0.65, phase: 4.2, tint: 'indigo' }
+  ];
+  let waveEnemies = [];
+
+  function spawnEnemyWave() {
+    waveEnemies = ENEMY_SLOTS.map((slot, idx) => {
+      const eq = EQUATIONS[(eqIdx + idx) % EQUATIONS.length];
+      return {
+        slotIdx: idx,
+        nx: slot.nx,
+        ny: slot.ny,
+        phase: slot.phase,
+        tint: slot.tint,
+        eq,
+        state: 'active',
+        splitP: 0,
+        enterP: 0
+      };
+    });
+    eqIdx = (eqIdx + 3) % EQUATIONS.length;
+  }
+
   const seq = {
     active: true,
     t: 0,
-    startTime: 0, // 0 for full fly-in, 1.08 for pure sword swing
     slashTriggered: false,
     lockRingTriggered: false,
-    sliced: false,
-    sliceSplitProgress: 0,
     slashProgress: 0,
     slashActive: false,
-    currentEq: EQUATIONS[0]
+    slashStyle: 'down', // 'down' | 'up' | 'power' | 'whirl'
+    slashFacing: 1,
+    activeTargetIdx: 0,
+    slicedCurrentEnemy: false,
+    calloutText: '',
+    calloutTimer: 0
   };
 
   const lockRings = [];
@@ -1380,13 +1416,13 @@ function initTuttuSwordCinematicFX() {
   function spawnSparkBurst(cx, cy, count = 34) {
     const palette = ['#4ade80', '#22c55e', '#10b981', '#ffffff', '#fbbf24'];
     for (let i = 0; i < count; i++) {
-      const angle = (Math.random() * Math.PI * 1.7) + Math.PI * 0.55;
-      const speed = 2.8 + Math.random() * 9.0;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2.8 + Math.random() * 9.5;
       sparks.push({
         x: cx,
         y: cy,
-        vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
-        vy: Math.sin(angle) * speed - 2.0,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.4,
         size: 1.8 + Math.random() * 3.8,
         alpha: 1,
         decay: 0.015 + Math.random() * 0.02,
@@ -1395,52 +1431,70 @@ function initTuttuSwordCinematicFX() {
     }
   }
 
+  function triggerSlashFX(style, targetIdx, facing = 1, callout = '') {
+    seq.slashActive = true;
+    seq.slashProgress = 0;
+    seq.slashStyle = style;
+    seq.slashFacing = facing >= 0 ? 1 : -1;
+    seq.activeTargetIdx = targetIdx;
+    seq.slicedCurrentEnemy = false;
+    if (callout) {
+      seq.calloutText = callout;
+      seq.calloutTimer = 1.25;
+    }
+  }
+
   function startSequence(fullFlyIn = true) {
     seq.active = true;
-    seq.t = fullFlyIn ? 0.0 : 1.08;
+    seq.t = fullFlyIn ? 0.0 : 0.45;
     seq.slashTriggered = false;
     seq.lockRingTriggered = !fullFlyIn;
-    seq.sliced = false;
-    seq.sliceSplitProgress = 0;
     seq.slashActive = false;
     seq.slashProgress = 0;
-    seq.currentEq = EQUATIONS[eqIdx % EQUATIONS.length];
-    eqIdx++;
+    seq.slicedCurrentEnemy = false;
+    seq.activeTargetIdx = 0;
+    seq.calloutText = "Hi! I'm Maths Tuttu! 👋";
+    seq.calloutTimer = 1.95;
+    spawnEnemyWave();
   }
 
   window.launchTuttuCinematicSequence = startSequence;
 
-  // Trigger initial full Fly-In -> Lock -> Swing immediately on load, and repeat heroically
+  // Trigger initial "Hi! I'm Maths Tuttu!" entrance + Question-Enemy wave immediately
   startSequence(true);
-  setInterval(() => {
-    if (!document.hidden && !seq.active) {
-      startSequence(false); // Swing arm & sword every 4.6s
-    }
-  }, 4600);
 
   // Smooth easing helpers
   function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
   function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  function easeOutBack(x) {
-    const c1 = 1.70158;
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-  }
+  function clamp01(x) { return Math.max(0, Math.min(1, x)); }
 
-  function drawCrescentKatanaArc(p, offsetX, offsetY, spriteSize) {
-    const cx = offsetX + spriteSize * 0.45;
-    const cy = offsetY + spriteSize * 0.48;
-    const radius = spriteSize * 0.39;
+  function drawCrescentKatanaArc(p, centerX, centerY, spriteSize, style = 'down', facing = 1) {
+    const cx = centerX;
+    const cy = centerY;
+    const radius = spriteSize * 0.46;
 
-    const startAngle = -1.05;
-    const endAngle = 2.75;
+    let startAngle = -1.15;
+    let endAngle = 2.75;
+    if (style === 'up') {
+      startAngle = 2.65;
+      endAngle = -1.25;
+    } else if (style === 'whirl') {
+      startAngle = -Math.PI;
+      endAngle = Math.PI * 1.45;
+    } else if (style === 'power') {
+      startAngle = -1.85;
+      endAngle = 2.35;
+    }
+
     const headAngle = startAngle + (endAngle - startAngle) * Math.min(1, p);
-    const tailAngle = startAngle + (endAngle - startAngle) * Math.max(0, p - 0.56);
+    const tailAngle = startAngle + (endAngle - startAngle) * Math.max(0, p - 0.58);
 
     const fade = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
     if (fade <= 0.01) return;
 
     ctx.save();
+    ctx.translate(cx, cy);
+    if (facing < 0) ctx.scale(-1, 1);
     ctx.globalAlpha = fade;
 
     const steps = 32;
@@ -1448,30 +1502,30 @@ function initTuttuSwordCinematicFX() {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const ang = tailAngle + (headAngle - tailAngle) * t;
-      const rOuter = radius + Math.sin(t * Math.PI) * (spriteSize * 0.055);
-      const x = cx + Math.cos(ang) * rOuter;
-      const y = cy + Math.sin(ang) * rOuter * 0.88;
+      const rOuter = radius + Math.sin(t * Math.PI) * (spriteSize * 0.065);
+      const x = Math.cos(ang) * rOuter;
+      const y = Math.sin(ang) * rOuter * 0.88;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     for (let i = steps; i >= 0; i--) {
       const t = i / steps;
       const ang = tailAngle + (headAngle - tailAngle) * t;
-      const rInner = radius - Math.sin(t * Math.PI) * (spriteSize * 0.032);
-      const x = cx + Math.cos(ang) * rInner;
-      const y = cy + Math.sin(ang) * rInner * 0.88;
+      const rInner = radius - Math.sin(t * Math.PI) * (spriteSize * 0.036);
+      const x = Math.cos(ang) * rInner;
+      const y = Math.sin(ang) * rInner * 0.88;
       ctx.lineTo(x, y);
     }
     ctx.closePath();
 
     const grad = ctx.createLinearGradient(
-      cx + Math.cos(tailAngle) * radius,
-      cy + Math.sin(tailAngle) * radius,
-      cx + Math.cos(headAngle) * radius,
-      cy + Math.sin(headAngle) * radius
+      Math.cos(tailAngle) * radius,
+      Math.sin(tailAngle) * radius,
+      Math.cos(headAngle) * radius,
+      Math.sin(headAngle) * radius
     );
     grad.addColorStop(0, 'rgba(34, 197, 94, 0)');
-    grad.addColorStop(0.45, 'rgba(34, 197, 94, 0.82)');
+    grad.addColorStop(0.45, 'rgba(34, 197, 94, 0.84)');
     grad.addColorStop(0.85, 'rgba(74, 222, 128, 0.96)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
 
@@ -1485,9 +1539,9 @@ function initTuttuSwordCinematicFX() {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const ang = tailAngle + (headAngle - tailAngle) * t;
-      const rCore = radius + Math.sin(t * Math.PI) * (spriteSize * 0.02);
-      const x = cx + Math.cos(ang) * rCore;
-      const y = cy + Math.sin(ang) * rCore * 0.88;
+      const rCore = radius + Math.sin(t * Math.PI) * (spriteSize * 0.024);
+      const x = Math.cos(ang) * rCore;
+      const y = Math.sin(ang) * rCore * 0.88;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
@@ -1498,8 +1552,8 @@ function initTuttuSwordCinematicFX() {
 
     // Starburst lens flare at tip
     if (p < 0.86) {
-      const tipX = cx + Math.cos(headAngle) * (radius + 6);
-      const tipY = cy + Math.sin(headAngle) * (radius + 6) * 0.88;
+      const tipX = Math.cos(headAngle) * (radius + 6);
+      const tipY = Math.sin(headAngle) * (radius + 6) * 0.88;
       ctx.translate(tipX, tipY);
       const flareGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 38);
       flareGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
@@ -1521,27 +1575,124 @@ function initTuttuSwordCinematicFX() {
     ctx.restore();
   }
 
-  function drawEquationTarget(targetX, targetY) {
-    if (!seq.currentEq) return;
-    const bob = Math.sin(globalTime * 2.5) * 4;
-    const x = targetX;
-    const y = targetY + bob;
+  function getEnemyCoords(enemy) {
+    const bobX = Math.sin(globalTime * 2.1 + enemy.phase) * 7;
+    const bobY = Math.cos(globalTime * 2.6 + enemy.phase) * 7;
+    return {
+      x: Math.max(76, Math.min(W - 76, enemy.nx * W + bobX)),
+      y: Math.max(58, Math.min(H - 68, enemy.ny * H + bobY))
+    };
+  }
+
+  function drawQuestionMonsterHalf(r, palette, isTargeted) {
+    // 3D Enemy horns
+    ctx.fillStyle = palette.horn;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.52, -r * 0.62);
+    ctx.lineTo(-r * 0.88, -r * 1.18);
+    ctx.lineTo(-r * 0.14, -r * 0.84);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(r * 0.52, -r * 0.62);
+    ctx.lineTo(r * 0.88, -r * 1.18);
+    ctx.lineTo(r * 0.14, -r * 0.84);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3D Shaded Villain Orb Body
+    const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.12, 0, 0, r);
+    bodyGrad.addColorStop(0, palette.hi);
+    bodyGrad.addColorStop(0.55, palette.mid);
+    bodyGrad.addColorStop(1, palette.dark);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = isTargeted ? 'rgba(250, 204, 21, 0.95)' : palette.rim;
+    ctx.lineWidth = isTargeted ? 2.4 : 1.5;
+    ctx.stroke();
+
+    // Angry glowing enemy eyes
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.32, -r * 0.06, r * 0.18, r * 0.13, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.32, -r * 0.06, r * 0.18, r * 0.13, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(-r * 0.30, -r * 0.05, r * 0.06, 0, Math.PI * 2);
+    ctx.arc(r * 0.30, -r * 0.05, r * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Zig-zag mischief grin
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.36, r * 0.28);
+    ctx.lineTo(-r * 0.14, r * 0.18);
+    ctx.lineTo(0, r * 0.30);
+    ctx.lineTo(r * 0.16, r * 0.18);
+    ctx.lineTo(r * 0.36, r * 0.28);
+    ctx.stroke();
+  }
+
+  function drawQuestionEnemy(enemy, isTargeted) {
+    if (!enemy || !enemy.eq) return;
+    const { x, y } = getEnemyCoords(enemy);
+    const popIn = Math.min(1, enemy.enterP);
+    const r = Math.max(15, Math.min(22, W * 0.032));
+
+    const palettes = {
+      rose:   { hi: '#fb7185', mid: '#e11d48', dark: '#881337', horn: '#f43f5e', rim: 'rgba(251,113,133,0.75)', glow: 'rgba(225,29,72,0.32)' },
+      amber:  { hi: '#fbbf24', mid: '#d97706', dark: '#78350f', horn: '#f59e0b', rim: 'rgba(252,211,77,0.75)', glow: 'rgba(217,119,6,0.32)' },
+      indigo: { hi: '#818cf8', mid: '#4f46e5', dark: '#312e81', horn: '#6366f1', rim: 'rgba(165,180,252,0.75)', glow: 'rgba(79,70,229,0.32)' }
+    };
+    const pal = palettes[enemy.tint] || palettes.rose;
 
     ctx.save();
-    if (!seq.sliced) {
-      ctx.font = '800 13px "Outfit", sans-serif';
-      const txt = seq.currentEq.q;
-      const tw = ctx.measureText(txt).width;
-      const pw = tw + 26;
-      const ph = 32;
+    ctx.translate(x, y);
+    ctx.scale(popIn, popIn);
 
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+    if (enemy.state === 'active') {
+      // Subtle target crosshair aura when Tuttu locks onto this enemy
+      if (isTargeted) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.rotate(globalTime * 1.8);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Danger shadow glow behind enemy orb
+      ctx.save();
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = 16;
+      drawQuestionMonsterHalf(r, pal, isTargeted);
+      ctx.restore();
+
+      // Attached Enemy Question Shield below monster
+      ctx.font = '800 12px "Outfit", sans-serif';
+      const txt = enemy.eq.q;
+      const tw = ctx.measureText(txt).width;
+      const pw = tw + 22;
+      const ph = 26;
+      const by = r + 17;
+
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = pal.rim;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 16);
+      ctx.roundRect(-pw / 2, by - ph / 2, pw, ph, 13);
       ctx.fill();
       ctx.stroke();
 
@@ -1549,30 +1700,49 @@ function initTuttuSwordCinematicFX() {
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(txt, x, y);
+      ctx.fillText(txt, 0, by);
     } else {
-      const sp = seq.sliceSplitProgress;
-      const fadeOut = sp > 0.78 ? Math.max(0, 1 - (sp - 0.78) / 0.22) : 1;
-      const popScale = sp < 0.18 ? 0.75 + (sp / 0.18) * 0.35 : (sp < 0.32 ? 1.1 - ((sp - 0.18) / 0.14) * 0.1 : 1);
+      // SLICED! Monster splits in half and dissolves into an Emerald Solved Answer Pill!
+      const sp = enemy.splitP;
+      if (sp < 0.42) {
+        const halfAlpha = Math.max(0, 1 - sp / 0.42);
+        const sep = sp * 46;
+        [-1, 1].forEach((dir) => {
+          ctx.save();
+          ctx.globalAlpha = halfAlpha;
+          ctx.translate(dir * sep, dir * sep * 0.45);
+          ctx.rotate(dir * sp * 1.2);
+          ctx.beginPath();
+          if (dir < 0) ctx.rect(-r * 2, -r * 2, r * 2, r * 4);
+          else ctx.rect(0, -r * 2, r * 2, r * 4);
+          ctx.clip();
+          drawQuestionMonsterHalf(r, pal, false);
+          ctx.restore();
+        });
+      }
 
-      ctx.globalAlpha = fadeOut;
-      ctx.translate(x, y - sp * 16);
+      // Pop solved Answer Badge cleanly upward!
+      const ansAlpha = sp > 0.80 ? Math.max(0, 1 - (sp - 0.80) / 0.20) : Math.min(1, sp * 6);
+      const popScale = sp < 0.16 ? 0.65 + (sp / 0.16) * 0.48 : (sp < 0.30 ? 1.13 - ((sp - 0.16) / 0.14) * 0.13 : 1);
+      ctx.save();
+      ctx.globalAlpha = ansAlpha;
+      ctx.translate(0, -sp * 14);
       ctx.scale(popScale, popScale);
 
-      const ansTxt = seq.currentEq.a;
-      ctx.font = '900 14px "Outfit", sans-serif';
+      const ansTxt = enemy.eq.a;
+      ctx.font = '900 13.5px "Outfit", sans-serif';
       const tw = ctx.measureText(ansTxt).width;
-      const pw = tw + 30;
-      const ph = 34;
+      const pw = tw + 28;
+      const ph = 32;
 
-      ctx.shadowColor = 'rgba(22, 163, 74, 0.4)';
-      ctx.shadowBlur = 18;
+      ctx.shadowColor = 'rgba(22, 163, 74, 0.42)';
+      ctx.shadowBlur = 16;
       const bgGrad = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0);
       bgGrad.addColorStop(0, '#16a34a');
       bgGrad.addColorStop(1, '#10b981');
       ctx.fillStyle = bgGrad;
       ctx.beginPath();
-      ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 17);
+      ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 16);
       ctx.fill();
 
       ctx.shadowBlur = 0;
@@ -1580,7 +1750,47 @@ function initTuttuSwordCinematicFX() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(ansTxt, 0, 0);
+      ctx.restore();
     }
+
+    ctx.restore();
+  }
+
+  function drawTuttuSpeechBubble(anchorX, anchorY, text, alpha) {
+    if (!text || alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.font = '800 12.5px "Outfit", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 26;
+    const ph = 32;
+    const bx = Math.max(pw * 0.5 + 14, Math.min(W - pw * 0.5 - 14, anchorX));
+    const by = Math.max(26, Math.min(H - 60, anchorY));
+
+    ctx.shadowColor = 'rgba(6, 78, 59, 0.18)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    // Speech pointer tail
+    ctx.beginPath();
+    ctx.moveTo(bx - 7, by + ph / 2 - 1);
+    ctx.lineTo(bx, by + ph / 2 + 8);
+    ctx.lineTo(bx + 7, by + ph / 2 - 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#065f46';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx, by);
     ctx.restore();
   }
 
@@ -1686,6 +1896,75 @@ function initTuttuSwordCinematicFX() {
     });
   }
 
+  let prevPosX = 0;
+  let prevPosY = 0;
+
+  function emitMotionTrail(cx, cy, vx, vy, chance = 0.45) {
+    if (Math.random() > chance) return;
+    const speed = Math.hypot(vx, vy);
+    const nx = speed > 0.2 ? -vx / speed : 1;
+    const ny = speed > 0.2 ? -vy / speed : -0.3;
+    windStreaks.push({
+      x: cx + (Math.random() - 0.5) * 68,
+      y: cy + (Math.random() - 0.5) * 68,
+      vx: nx * (3.5 + Math.random() * 5),
+      vy: ny * (3.5 + Math.random() * 5),
+      len: 24 + Math.min(34, speed * 2.2) + Math.random() * 14,
+      alpha: 0.72
+    });
+  }
+
+  function draw3DOrbitHelix(cx, cy, radius, tiltXRad, spinAngle, rollRad, alpha, half) {
+    if (alpha <= 0.02) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rollRad);
+    ctx.globalAlpha = alpha;
+
+    const startA = half === 'back' ? Math.PI : 0;
+    const endA = half === 'back' ? Math.PI * 2 : Math.PI;
+    const flatten = Math.max(0.18, Math.abs(Math.sin(tiltXRad)) * 0.55 + 0.22);
+
+    ctx.beginPath();
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const a = startA + ((endA - startA) * i) / steps;
+      const x = Math.cos(a + spinAngle * 0.2) * radius;
+      const y = Math.sin(a) * radius * flatten;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+
+    const grad = ctx.createLinearGradient(-radius, 0, radius, 0);
+    grad.addColorStop(0, 'rgba(16, 185, 129, 0.05)');
+    grad.addColorStop(0.5, half === 'front' ? 'rgba(74, 222, 128, 0.85)' : 'rgba(16, 185, 129, 0.35)');
+    grad.addColorStop(1, 'rgba(34, 197, 94, 0.05)');
+
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = half === 'front' ? 4.2 : 2.6;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(34, 197, 94, 0.65)';
+    ctx.shadowBlur = half === 'front' ? 14 : 6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function damp(curVal, targetVal, speed, dt) {
+    return curVal + (targetVal - curVal) * (1 - Math.exp(-speed * dt));
+  }
+
+  // Persistent physically-connected spring state (guarantees zero abrupt cuts or freezes!)
+  const cur = {
+    posX: 140, posY: -80, posZ: -260,
+    scaleX: 1, scaleY: 1, alpha: 0.4,
+    yaw: 0, pitch: 0, rollBase: 0, flipAngle: 0,
+    headRot: 0, rArmRot: 0.75, lArmRot: -0.35,
+    lLegRot: 0, rLegRot: 0, ribbonRot: 0.35,
+    gazeX: -0.4, gazeY: 0, squint: 0, orbitAlpha: 0.5,
+    vx: 0, vy: 0
+  };
+  let flipStartAngle = 0;
+
   function frame() {
     requestAnimationFrame(frame);
     const dt = 0.0167;
@@ -1694,150 +1973,304 @@ function initTuttuSwordCinematicFX() {
 
     ctx.clearRect(0, 0, W, H);
 
-    // Base character frame size centered comfortably inside canvas (zero crown/boot clipping!)
-    const spriteSize = Math.min(W, H) * 0.84;
-    const baseOffsetX = (W - spriteSize) * 0.5;
-    const baseOffsetY = (H - spriteSize) * 0.5;
+    // Character sized cleanly to preserve bold 3D hero presence while giving generous 3D free-flow arena!
+    const baseSpriteSize = Math.min(W, H) * 0.66;
+    const baseOffsetX = (W - baseSpriteSize) * 0.5;
+    const baseOffsetY = (H - baseSpriteSize) * 0.5;
+    const maxMoveX = Math.max(24, W * 0.5 - baseSpriteSize * 0.48);
+    const maxMoveY = Math.max(24, H * 0.5 - baseSpriteSize * 0.48);
+    const focalDist = Math.min(W, H) * 1.45;
 
-    // Default alive hovering combat stance values
-    let posX = 0;
-    let posY = Math.sin(globalTime * 2.4) * 6;
-    let scaleX = 1.0;
-    let scaleY = 1.0;
-    let charAlpha = 1.0;
-    let bodyRot = Math.sin(globalTime * 1.5) * 0.03;
-    let headRot = cursorNorm.x * 0.09 + Math.sin(globalTime * 1.9) * 0.035;
-    let rArmRot = Math.sin(globalTime * 2.7) * 0.08;
-    let lArmRot = -Math.sin(globalTime * 2.7) * 0.07;
-    let lLegRot = Math.sin(globalTime * 2.9) * 0.11;  // Gentle kicking left leg hover!
-    let rLegRot = -Math.sin(globalTime * 2.9) * 0.10; // Gentle counter-kick right leg hover!
-    let ribbonRot = Math.sin(globalTime * 5.4) * 0.12 + Math.cos(globalTime * 8.2) * 0.06;
-    let gazeX = Math.sin(globalTime * 1.15) * 0.55 + cursorNorm.x * 0.45;
-    let gazeY = Math.cos(globalTime * 0.9) * 0.20 + cursorNorm.y * 0.35;
-    let squintAmt = 0;
+    // Default target pose updated smoothly each frame
+    let tgt = {
+      posX: 0, posY: 0, posZ: 0,
+      scaleX: 1.0, scaleY: 1.0, alpha: 1.0,
+      yaw: 0, pitch: 0, rollBase: 0,
+      headRot: cursorNorm.x * 0.06,
+      rArmRot: Math.sin(globalTime * 3.0) * 0.14,
+      lArmRot: -Math.sin(globalTime * 3.0) * 0.10,
+      lLegRot: Math.sin(globalTime * 3.5) * 0.14,
+      rLegRot: -Math.sin(globalTime * 3.5) * 0.12,
+      squint: 0,
+      orbitAlpha: 0.35
+    };
+    let activeFlipOffset = 0;
+    let followSpeed = 8.5; // Continuous smooth spring stiffness
 
-    // Clear, clearly visible natural eyelid blink every 2.2s (~220ms)
-    const blinkPhase = blinkTimer % 2.2;
+    // Clear natural eyelid blink every 2.1s
+    const blinkPhase = blinkTimer % 2.1;
     let blinkAmt = 0;
-    if (blinkPhase < 0.22) {
-      blinkAmt = Math.sin((blinkPhase / 0.22) * Math.PI);
+    if (blinkPhase < 0.21) {
+      blinkAmt = Math.sin((blinkPhase / 0.21) * Math.PI);
     }
 
-    // Timeline choreography: FLY-IN -> LOCK -> FULL LIMB & SWORD SWING
+    if (seq.calloutTimer > 0) {
+      seq.calloutTimer = Math.max(0, seq.calloutTimer - dt);
+    }
+
+    // Update Question-Monster Enemies wave animations smoothly
+    waveEnemies.forEach((en) => {
+      en.enterP = Math.min(1, en.enterP + 0.055);
+      if (en.state === 'sliced') {
+        en.splitP = Math.min(1, en.splitP + 0.015);
+      }
+    });
+
     if (seq.active) {
+      // ================================================================
+      // SMOOTH ENTRANCE ("Hi! I'm Maths Tuttu! 👋") -> FLOWS DIRECTLY INTO ENEMY #0
+      // ================================================================
       seq.t += dt;
       const t = seq.t;
+      followSpeed = 12.0;
 
-      if (t < 0.85) {
-        // ACT 1: Flying in cleanly inside safe bounds (full crown & full boots visible!)
-        const p = easeOutCubic(t / 0.85);
-        posX = (1 - p) * (W * 0.34);
-        posY = (1 - p) * (-H * 0.05) + Math.sin(p * Math.PI) * 14;
-        const flyScale = 0.16 + p * 0.86;
-        scaleX = flyScale;
-        scaleY = flyScale;
-        charAlpha = Math.min(1, 0.28 + p * 0.88);
-        bodyRot = (1 - p) * -0.32;
-        headRot = (1 - p) * 0.14;
-        rArmRot = 0.74; // Sword arm raised back during flight!
-        lArmRot = -0.32;
-        lLegRot = Math.sin(t * 24) * 0.36;  // Dynamic mid-air striding leg kicks!
-        rLegRot = -Math.sin(t * 24) * 0.32;
-        ribbonRot = 0.55 + Math.sin(t * 28) * 0.18;
-        gazeX = -0.55;
-        gazeY = 0.15;
-
-        if (Math.random() < 0.75) {
-          windStreaks.push({
-            x: baseOffsetX + spriteSize * 0.5 + posX + (Math.random() - 0.5) * 70,
-            y: baseOffsetY + spriteSize * 0.5 + posY + (Math.random() - 0.5) * 70,
-            vx: 4 + Math.random() * 6,
-            vy: -1.8 - Math.random() * 3.5,
-            len: 28 + Math.random() * 40,
-            alpha: 0.75
-          });
-        }
-      } else if (t < 1.15) {
-        // ACT 2: Locking cleanly into Hero Position with squash-and-stretch air brake!
-        const p = (t - 0.85) / 0.30;
-        posX = 0;
-        posY = Math.sin(p * Math.PI) * 12;
-        scaleX = 1.0 + Math.sin(p * Math.PI) * 0.08;
-        scaleY = 1.0 - Math.sin(p * Math.PI) * 0.08;
-        bodyRot = Math.sin(p * Math.PI) * 0.08;
-        rArmRot = 0.74 * (1 - p * 0.25);
-        lLegRot = -0.24 * (1 - p);
-        rLegRot = 0.28 * (1 - p);
-        ribbonRot = 0.55 * (1 - p) + Math.sin(globalTime * 7) * 0.15;
-        gazeX = -0.2;
-        gazeY = 0.05;
+      if (t < 0.75) {
+        const p = easeOutCubic(t / 0.75);
+        tgt.posX = (1 - p) * maxMoveX * 1.0 + Math.sin(p * Math.PI) * 24;
+        tgt.posY = (1 - p) * (-maxMoveY * 0.75) + Math.sin(p * Math.PI) * 16;
+        tgt.posZ = -(1 - p) * focalDist * 0.65 + Math.sin(p * Math.PI) * 40;
+        tgt.alpha = Math.min(1, 0.38 + p * 0.85);
+        activeFlipOffset = easeInOutCubic(p) * Math.PI * 2;
+        tgt.rollBase = (1 - p) * -0.25;
+        tgt.pitch = Math.sin(p * Math.PI) * 0.32;
+        tgt.rArmRot = 0.78;
+        tgt.lLegRot = Math.sin(t * 18) * 0.34;
+        tgt.rLegRot = -Math.sin(t * 18) * 0.32;
+        tgt.orbitAlpha = 0.70;
+      } else if (t < 1.25) {
+        // Hover Greeting Pose ("Hi! I'm Maths Tuttu! 👋") sliding gently toward Enemy #0
+        const p = easeInOutCubic((t - 0.75) / 0.50);
+        tgt.posX = -p * maxMoveX * 0.16;
+        tgt.posY = Math.sin(p * Math.PI) * 10 - p * 8;
+        tgt.posZ = 65;
+        tgt.rollBase = -p * 0.08;
+        tgt.pitch = -0.14 + p * 0.22;
+        tgt.rArmRot = 0.68 + p * 0.24;
+        tgt.lLegRot = -0.18 * p;
+        tgt.rLegRot = 0.16 * p;
+        tgt.orbitAlpha = 0.45;
 
         if (!seq.lockRingTriggered) {
           seq.lockRingTriggered = true;
           lockRings.push({
-            x: baseOffsetX + spriteSize * 0.52,
-            y: baseOffsetY + spriteSize * 0.68,
-            r: spriteSize * 0.06,
-            maxR: spriteSize * 0.42,
+            x: baseOffsetX + baseSpriteSize * 0.52 + cur.posX,
+            y: baseOffsetY + baseSpriteSize * 0.68 + cur.posY,
+            r: baseSpriteSize * 0.06,
+            maxR: baseSpriteSize * 0.42,
             alpha: 0.85
           });
         }
-      } else if (t < 1.38) {
-        // ACT 3A: Coiled Wind-up (arm high, head turns, legs brace!)
-        const p = easeInOutCubic((t - 1.15) / 0.23);
-        posX = p * 18;
-        posY = p * 8;
-        bodyRot = p * 0.11;
-        headRot = p * 0.14;
-        rArmRot = 0.55 + p * 0.32; // +0.87 rad (~ +50 deg high overhead!)
-        lArmRot = -p * 0.30;
-        lLegRot = p * 0.22;  // Knees pull back coiled
-        rLegRot = -p * 0.18;
-        ribbonRot = 0.20 + Math.sin(t * 16) * 0.10;
-        gazeX = -0.45;
-        gazeY = -0.25;
-        squintAmt = p * 0.36;
-      } else if (t < 1.70) {
-        // ACT 3B: EXPLOSIVE LUNGE, LEG KICK & FULL ARM/SWORD SLASH!
-        const p = easeOutCubic((t - 1.38) / 0.32);
-        posX = 18 - p * 40;
-        posY = 8 - p * 14;
-        scaleX = 1.0 + Math.sin(p * Math.PI) * 0.06;
-        scaleY = 1.0 + Math.sin(p * Math.PI) * 0.04;
-        bodyRot = 0.11 - p * 0.26;
-        headRot = 0.14 - p * 0.28; // Head snaps forward/down onto equation!
-        rArmRot = 0.87 - p * 1.88; // Swings cleanly +50 deg -> -58 deg!
-        lArmRot = -0.30 + p * 0.68;
-        lLegRot = 0.22 - p * 0.58; // Front knee kicks sharply forward (-0.36 rad)
-        rLegRot = -0.18 + p * 0.48; // Back leg extends cleanly (+0.30 rad)
-        ribbonRot = -0.24 + Math.sin(t * 22) * 0.15;
-        gazeX = -0.95; // Eyes lock fiercely onto the target equation!
-        gazeY = 0.18;
-        squintAmt = 0.40;
-
-        if (!seq.slashTriggered) {
-          seq.slashTriggered = true;
-          seq.slashActive = true;
-          seq.slashProgress = 0;
-        }
-      } else if (t < 2.25) {
-        // ACT 3C: Spring settle back into heroic hover stance
-        const p = easeOutCubic((t - 1.70) / 0.55);
-        posX = -22 * (1 - p);
-        posY = -6 * (1 - p) + Math.sin(globalTime * 2.4) * 6 * p;
-        bodyRot = -0.15 * (1 - p);
-        headRot = -0.14 * (1 - p) + cursorNorm.x * 0.09 * p;
-        rArmRot = -1.01 * (1 - p);
-        lArmRot = 0.38 * (1 - p);
-        lLegRot = -0.36 * (1 - p) + Math.sin(globalTime * 2.9) * 0.11 * p;
-        rLegRot = 0.30 * (1 - p) - Math.sin(globalTime * 2.9) * 0.10 * p;
-        ribbonRot = -0.24 * (1 - p) + Math.sin(globalTime * 5.4) * 0.12;
-        gazeX = -0.95 * (1 - p);
-        gazeY = 0.18 * (1 - p);
-        squintAmt = 0.40 * (1 - p);
       } else {
+        // Seamlessly wrap 2π flip angle & hand off directly into Wave Act 1!
+        cur.flipAngle = ((cur.flipAngle % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
         seq.active = false;
+        loopT = 1.05; // Lands straight onto the pre-coil glide toward Enemy #0!
+        lastLoopSlashAct = -1;
       }
+    } else {
+      // ================================================================
+      // UNBROKEN FREE-FLOW 3D ACROBATIC & QUESTION-ENEMY COMBAT LOOP
+      // Continuous position splines + momentum-coupled legs/arms/ribbons
+      // ================================================================
+      const prevLoopT = loopT;
+      loopT = (loopT + dt) % LOOP_DURATION;
+      const crossBoundary =
+        (prevLoopT < 2.8 && loopT >= 2.8) ||
+        (prevLoopT < 6.0 && loopT >= 6.0) ||
+        (prevLoopT < 8.8 && loopT >= 8.8) ||
+        (loopT < prevLoopT);
+      if (crossBoundary) {
+        cur.flipAngle = ((cur.flipAngle % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      }
+      if (loopT < prevLoopT) {
+        lastLoopSlashAct = -1;
+        spawnEnemyWave();
+        seq.calloutText = "Hi! I'm Maths Tuttu! 👋";
+        seq.calloutTimer = 1.65;
+      }
+
+      if (loopT < 2.8) {
+        // PHASE 1 (0.0 -> 2.8s): Smooth Arc Left -> Coil -> Flowing Slash Enemy #0!
+        const u = loopT / 2.8;
+        const swoop = Math.sin(u * Math.PI);
+        tgt.posX = -swoop * maxMoveX * 0.82 + Math.sin(u * Math.PI * 2) * 18;
+        tgt.posY = -Math.sin(u * Math.PI * 2) * maxMoveY * 0.24 - swoop * maxMoveY * 0.10;
+        tgt.posZ = Math.sin(u * Math.PI) * 95;
+        tgt.yaw = 0.25 * Math.sin(u * Math.PI);
+        tgt.pitch = swoop * 0.22;
+        tgt.rollBase = -swoop * 0.22;
+        tgt.orbitAlpha = 0.42;
+
+        // Connected leg stride -> coil -> strike kick
+        if (u < 0.48) {
+          tgt.rArmRot = 0.92 * easeInOutCubic(u / 0.48);
+          tgt.lLegRot = 0.24 * Math.sin(u * Math.PI * 3);
+          tgt.rLegRot = -0.22 * Math.sin(u * Math.PI * 3);
+        } else {
+          const su = easeOutCubic((u - 0.48) / 0.52);
+          tgt.rArmRot = 0.92 - Math.sin(su * Math.PI) * 1.98;
+          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.36; // Clean front knee kick!
+          tgt.rLegRot = Math.sin(su * Math.PI) * 0.34;  // Clean back leg counter-extension!
+          tgt.squint = Math.sin(su * Math.PI) * 0.42;
+          if (lastLoopSlashAct !== 1) {
+            lastLoopSlashAct = 1;
+            triggerSlashFX('down', 0, 1, 'Solved! ⚡');
+          }
+        }
+      } else if (loopT < 6.0) {
+        // PHASE 2 (2.8 -> 6.0s): Continuous Momentum Vault Up -> 3D Backflip & Smooth Turn Right -> Slash Enemy #1!
+        const u = (loopT - 2.8) / 3.2;
+        const arch = Math.sin(u * Math.PI);
+        // Glides smoothly across from Left (x<0) through Top Sky Arch to Top-Right Enemy #1 (x>0), then arcs back toward center!
+        tgt.posX = Math.sin((u - 0.15) * Math.PI * 1.15) * maxMoveX * 0.88;
+        tgt.posY = -arch * maxMoveY * 0.84;
+        tgt.posZ = Math.sin(u * Math.PI * 2) * 105;
+        // Full smooth 360° backflip (-2π) tied directly to the parabolic vault!
+        activeFlipOffset = -easeInOutCubic(u) * Math.PI * 2;
+        // Smooth continuous cosine turn (turns gracefully right near peak of flip & returns gracefully!)
+        tgt.yaw = easeInOutCubic(arch) * (Math.PI - 0.25);
+        tgt.pitch = Math.sin(u * Math.PI * 2) * 0.30;
+        tgt.orbitAlpha = 0.68 * arch;
+
+        if (u < 0.55) {
+          tgt.rArmRot = 0.86 * clamp01(u / 0.35);
+          tgt.lLegRot = -0.22 * arch + Math.sin(u * Math.PI * 4) * 0.20;
+          tgt.rLegRot = 0.24 * arch - Math.sin(u * Math.PI * 4) * 0.20;
+        } else {
+          const su = easeOutCubic((u - 0.55) / 0.45);
+          tgt.rArmRot = -0.82 + Math.sin(su * Math.PI) * 1.92;
+          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.34;
+          tgt.rLegRot = Math.sin(su * Math.PI) * 0.36;
+          tgt.squint = Math.sin(su * Math.PI) * 0.42;
+          if (lastLoopSlashAct !== 2) {
+            lastLoopSlashAct = 2;
+            triggerSlashFX('up', 1, -1, 'Got it! ✓');
+          }
+        }
+      } else if (loopT < 8.8) {
+        // PHASE 3 (6.0 -> 8.8s): Fluid Corkscrew Descent Left -> Tornado Power Cleave on Enemy #2!
+        const u = (loopT - 6.0) / 2.8;
+        const spiral = Math.sin(u * Math.PI);
+        tgt.posX = Math.cos(u * Math.PI * 1.5) * maxMoveX * 0.45 - spiral * maxMoveX * 0.62;
+        tgt.posY = Math.sin(u * Math.PI * 2) * maxMoveY * 0.34 + spiral * maxMoveY * 0.48;
+        tgt.posZ = spiral * 125;
+        // Smooth +360° forward cartwheel roll while spiraling into Lower-Left Enemy #2!
+        activeFlipOffset = easeInOutCubic(u) * Math.PI * 2;
+        tgt.yaw = 0.38 * Math.sin(u * Math.PI * 2);
+        tgt.pitch = Math.cos(u * Math.PI * 2) * 0.28;
+        tgt.orbitAlpha = 0.82 * spiral;
+
+        if (u < 0.52) {
+          tgt.rArmRot = Math.sin(u * Math.PI * 5) * 0.92;
+          tgt.lLegRot = Math.sin(u * Math.PI * 6) * 0.32;
+          tgt.rLegRot = -Math.sin(u * Math.PI * 6) * 0.30;
+        } else {
+          const su = easeOutCubic((u - 0.52) / 0.48);
+          tgt.rArmRot = 0.98 - Math.sin(su * Math.PI) * 2.08;
+          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.38;
+          tgt.rLegRot = Math.sin(su * Math.PI) * 0.34;
+          tgt.squint = Math.sin(su * Math.PI) * 0.42;
+          if (lastLoopSlashAct !== 3) {
+            lastLoopSlashAct = 3;
+            triggerSlashFX('power', 2, 1, 'All Solved! ⚡');
+          }
+        }
+      } else {
+        // PHASE 4 (8.8 -> 10.2s): Graceful Rising Sky Arc Back to Center Hub (Seamless C1 Continuity!)
+        const u = (loopT - 8.8) / 1.4;
+        const arc = Math.sin(u * Math.PI);
+        tgt.posX = Math.sin(u * Math.PI) * maxMoveX * 0.32;
+        tgt.posY = -arc * maxMoveY * 0.42;
+        tgt.posZ = Math.sin(u * Math.PI) * 70;
+        tgt.rollBase = Math.sin(u * Math.PI) * 0.22;
+        tgt.pitch = -arc * 0.20;
+        tgt.rArmRot = Math.sin(u * Math.PI * 2) * 0.45;
+        tgt.lLegRot = Math.sin(u * Math.PI * 3) * 0.26;
+        tgt.rLegRot = -Math.sin(u * Math.PI * 3) * 0.24;
+        tgt.orbitAlpha = 0.45;
+      }
+    }
+
+    // Physical Coupling: Arm swings counter-balance left arm, body banks with velocity, eyes lock active enemy!
+    tgt.lArmRot = -0.58 * tgt.rArmRot + Math.sin(globalTime * 4.2) * 0.08;
+    const prevX = cur.posX;
+    const prevY = cur.posY;
+
+    cur.posX = damp(cur.posX, tgt.posX, followSpeed, dt);
+    cur.posY = damp(cur.posY, tgt.posY, followSpeed, dt);
+    cur.posZ = damp(cur.posZ, tgt.posZ, followSpeed * 0.85, dt);
+    cur.vx = (cur.posX - prevX) / dt;
+    cur.vy = (cur.posY - prevY) / dt;
+
+    // Velocity-coupled banking + fluid limb follow-through + dynamic wind-drag headband ribbons!
+    const speedMag = Math.hypot(cur.vx, cur.vy);
+    const velLean = Math.max(-0.22, Math.min(0.22, cur.vx * 0.00045));
+    cur.rollBase = damp(cur.rollBase, tgt.rollBase + velLean, 10, dt);
+    cur.flipAngle = damp(cur.flipAngle, activeFlipOffset, 12, dt);
+    cur.yaw = damp(cur.yaw, tgt.yaw, 7.5, dt);
+    cur.pitch = damp(cur.pitch, tgt.pitch, 8.0, dt);
+    cur.scaleX = damp(cur.scaleX, tgt.scaleX, 10, dt);
+    cur.scaleY = damp(cur.scaleY, tgt.scaleY, 10, dt);
+    cur.alpha = damp(cur.alpha, tgt.alpha, 10, dt);
+    cur.rArmRot = damp(cur.rArmRot, tgt.rArmRot, 14, dt);
+    cur.lArmRot = damp(cur.lArmRot, tgt.lArmRot, 12, dt);
+    cur.lLegRot = damp(cur.lLegRot, tgt.lLegRot + Math.max(-0.14, Math.min(0.14, cur.vy * 0.0003)), 12, dt);
+    cur.rLegRot = damp(cur.rLegRot, tgt.rLegRot - Math.max(-0.14, Math.min(0.14, cur.vy * 0.0003)), 12, dt);
+    cur.squint = damp(cur.squint, tgt.squint, 14, dt);
+    cur.orbitAlpha = damp(cur.orbitAlpha, tgt.orbitAlpha, 6, dt);
+
+    // Physical wind drag on headband ribbon + smooth head/eye aim toward targeted Enemy!
+    const activeEnemy = waveEnemies[seq.activeTargetIdx];
+    const pivotCharXPreview = baseOffsetX + baseSpriteSize * 0.52 + cur.posX;
+    const pivotCharYPreview = baseOffsetY + baseSpriteSize * 0.52 + cur.posY;
+    if (activeEnemy && activeEnemy.state === 'active') {
+      const ec = getEnemyCoords(activeEnemy);
+      const dx = ec.x - pivotCharXPreview;
+      const dy = ec.y - pivotCharYPreview;
+      const aimX = Math.max(-0.95, Math.min(0.95, dx / (W * 0.32)));
+      const aimY = Math.max(-0.65, Math.min(0.65, dy / (H * 0.32)));
+      cur.gazeX = damp(cur.gazeX, aimX, 9, dt);
+      cur.gazeY = damp(cur.gazeY, aimY, 9, dt);
+      cur.headRot = damp(cur.headRot, aimX * 0.14, 8, dt);
+    } else {
+      cur.gazeX = damp(cur.gazeX, Math.sin(globalTime * 1.4) * 0.45 + cursorNorm.x * 0.45, 7, dt);
+      cur.gazeY = damp(cur.gazeY, Math.cos(globalTime * 1.1) * 0.18 + cursorNorm.y * 0.30, 7, dt);
+      cur.headRot = damp(cur.headRot, cursorNorm.x * 0.08 + velLean * 0.5, 7, dt);
+    }
+    const targetRibbon = Math.max(-0.45, Math.min(0.65, -cur.vx * 0.0008 + Math.sin(globalTime * 8.5) * (0.14 + Math.min(0.20, speedMag * 0.0004))));
+    cur.ribbonRot = damp(cur.ribbonRot, targetRibbon, 11, dt);
+
+    const bodyRot = cur.rollBase + cur.flipAngle;
+
+    // Apply smooth 3D Perspective scale & CSS 3D hardware stage tilt
+    const perspScale = Math.max(0.58, Math.min(1.22, focalDist / Math.max(240, focalDist - cur.posZ)));
+    const spriteSize = baseSpriteSize * perspScale;
+
+    const cssPitchDeg = Math.max(-22, Math.min(22, (cur.pitch * 180) / Math.PI * 0.72));
+    const cssYawDeg = Math.max(-24, Math.min(24, Math.sin(cur.yaw) * 22));
+    canvas.style.transform = `perspective(900px) rotateX(${cssPitchDeg.toFixed(2)}deg) rotateY(${cssYawDeg.toFixed(2)}deg)`;
+
+    const pivotCharX = baseOffsetX + baseSpriteSize * 0.52 + cur.posX * perspScale;
+    const pivotCharY = baseOffsetY + baseSpriteSize * 0.52 + cur.posY * perspScale;
+
+    // 3D Ground Contact Shadow below Tuttu
+    const floorY = H * 0.88;
+    const heightAboveFloor = Math.max(20, floorY - pivotCharY);
+    const shadowAlpha = Math.max(0.05, Math.min(0.24, 0.26 - heightAboveFloor / (H * 1.4)));
+    const shadowW = spriteSize * (0.28 + Math.max(0, 0.12 - heightAboveFloor / (H * 2.5)));
+    ctx.save();
+    const shadowGrad = ctx.createRadialGradient(pivotCharX, floorY, 2, pivotCharX, floorY, shadowW);
+    shadowGrad.addColorStop(0, `rgba(6, 78, 59, ${shadowAlpha})`);
+    shadowGrad.addColorStop(1, 'rgba(6, 78, 59, 0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.ellipse(pivotCharX, floorY, shadowW, shadowW * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Emit wind trails continuously from real physical speed
+    if (speedMag > 95 || Math.abs(cur.flipAngle) > 0.3) {
+      emitMotionTrail(pivotCharX, pivotCharY, cur.vx * dt, cur.vy * dt, 0.45);
     }
 
     // Draw wind streaks behind Tuttu
@@ -1845,18 +2278,18 @@ function initTuttuSwordCinematicFX() {
       const ws = windStreaks[i];
       ws.x += ws.vx;
       ws.y += ws.vy;
-      ws.alpha -= 0.032;
+      ws.alpha -= 0.036;
       if (ws.alpha <= 0) {
         windStreaks.splice(i, 1);
         continue;
       }
       ctx.save();
       ctx.strokeStyle = `rgba(34, 197, 94, ${ws.alpha})`;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.3;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(ws.x, ws.y);
-      ctx.lineTo(ws.x + ws.len, ws.y - ws.len * 0.35);
+      ctx.lineTo(ws.x + ws.vx * 3.8, ws.y + ws.vy * 3.8);
       ctx.stroke();
       ctx.restore();
     }
@@ -1879,71 +2312,92 @@ function initTuttuSwordCinematicFX() {
       ctx.restore();
     }
 
-    // Position equation cleanly to the LEFT of Tuttu's sword so wrist never hides it
-    const targetX = baseOffsetX + spriteSize * 0.13;
-    const targetY = baseOffsetY + spriteSize * 0.44;
-    drawEquationTarget(targetX, targetY);
+    // Back-half of 3D orbital energy helix (drawn BEHIND Tuttu!)
+    draw3DOrbitHelix(pivotCharX, pivotCharY, spriteSize * 0.46, cur.pitch, globalTime * 4, bodyRot * 0.35, cur.orbitAlpha, 'back');
 
-    // RENDER 7-PART ARTICULATED RIGGED MATHS TUTTU
+    // Draw Question-Monster Enemies behind Tuttu when he surges close
+    if (cur.posZ >= 35) {
+      waveEnemies.forEach((en, idx) => drawQuestionEnemy(en, idx === seq.activeTargetIdx));
+    }
+
+    // RENDER UNIFIED ANATOMICALLY-LOCKED 7-PART RIGGED MATHS TUTTU (Zero detached limbs!)
     if (rigReady) {
       ctx.save();
-      ctx.globalAlpha = charAlpha;
-      const pivotCharX = baseOffsetX + spriteSize * 0.52 + posX;
-      const pivotCharY = baseOffsetY + spriteSize * 0.52 + posY;
+      ctx.globalAlpha = cur.alpha;
+
+      const cosYaw = Math.cos(cur.yaw);
+      const yawSign = cosYaw >= 0 ? 1 : -1;
+      const yawWidth = yawSign * Math.max(0.80, Math.abs(cosYaw));
+      const pitchHeight = Math.max(0.86, Math.abs(Math.cos(cur.pitch)));
 
       ctx.translate(pivotCharX, pivotCharY);
       ctx.rotate(bodyRot);
-      ctx.scale(scaleX, scaleY);
+      ctx.scale(cur.scaleX * yawWidth, cur.scaleY * pitchHeight);
       ctx.translate(-spriteSize * 0.52, -spriteSize * 0.52);
 
-      // Layer 1 (Back): Headband Ribbons attached to head + wind wave
+      // Layer 1 (Back): Headband Ribbons pinned to head neck/knot
       ctx.save();
       ctx.translate(0.515 * spriteSize, 0.435 * spriteSize);
-      ctx.rotate(headRot);
+      ctx.rotate(cur.headRot);
       ctx.translate(-0.515 * spriteSize, -0.435 * spriteSize);
-      drawRotatedPart(rigImgs.ribbon, spriteSize, 0.655, 0.220, ribbonRot);
+      drawRotatedPart(rigImgs.ribbon, spriteSize, 0.655, 0.220, cur.ribbonRot);
       ctx.restore();
 
-      // Layer 2: Left Balancing Arm behind shoulder
-      drawRotatedPart(rigImgs.lArm, spriteSize, 0.648, 0.465, lArmRot);
+      // Layer 2: Left Balancing Arm pinned cleanly inside left shoulder socket
+      drawRotatedPart(rigImgs.lArm, spriteSize, 0.648, 0.465, cur.lArmRot);
 
-      // Layer 3: Both Kicking Legs (Left & Right Hip Joints)
-      drawRotatedPart(rigImgs.rLeg, spriteSize, 0.645, 0.650, rLegRot);
-      drawRotatedPart(rigImgs.lLeg, spriteSize, 0.490, 0.655, lLegRot);
+      // Layer 3: Clean Rebuilt Left & Right Legs pinned cleanly inside hip sockets under tunic!
+      drawRotatedPart(rigImgs.rLeg, spriteSize, 0.619, 0.627, cur.rLegRot);
+      drawRotatedPart(rigImgs.lLeg, spriteSize, 0.500, 0.631, cur.lLegRot);
 
-      // Layer 4: Core Torso + Waist Sash
+      // Layer 4: Core Torso + Repaired Green-Trimmed Skirt (overlaps hip caps seamlessly!)
       ctx.drawImage(rigImgs.body, 0, 0, spriteSize, spriteSize);
 
-      // Layer 5: Head + Live Tracking Glossy Irises + Smooth Blinking Eyelids
+      // Layer 5: Head + Live Enemy-Tracking Eyes + Natural Blinking Eyelids
       ctx.save();
       ctx.translate(0.515 * spriteSize, 0.435 * spriteSize);
-      ctx.rotate(headRot);
+      ctx.rotate(cur.headRot);
       ctx.translate(-0.515 * spriteSize, -0.435 * spriteSize);
       ctx.drawImage(rigImgs.head, 0, 0, spriteSize, spriteSize);
-      drawAnimatedEyes(spriteSize, gazeX, gazeY, blinkAmt, squintAmt);
+      drawAnimatedEyes(spriteSize, cur.gazeX, cur.gazeY, blinkAmt, cur.squint);
       ctx.restore();
 
-      // Layer 6 (Front): Right Sword Arm + Glowing Emerald Ruler-Sword!
-      drawRotatedPart(rigImgs.rArm, spriteSize, 0.392, 0.448, rArmRot);
+      // Layer 6 (Front): Right Sword Arm + Glowing Emerald Ruler-Sword pinned in right shoulder!
+      drawRotatedPart(rigImgs.rArm, spriteSize, 0.392, 0.448, cur.rArmRot);
 
       ctx.restore();
     }
 
-    // 4K Glowing Crescent Katana Slash Arc sweeping from Tuttu's Ruler-Sword
+    // Draw Question-Monster Enemies & Solved Answers cleanly in foreground when Tuttu orbits back
+    if (cur.posZ < 35) {
+      waveEnemies.forEach((en, idx) => drawQuestionEnemy(en, idx === seq.activeTargetIdx));
+    }
+
+    // Front-half of 3D orbital energy helix (drawn IN FRONT OF Tuttu!)
+    draw3DOrbitHelix(pivotCharX, pivotCharY, spriteSize * 0.46, cur.pitch, globalTime * 4, bodyRot * 0.35, cur.orbitAlpha, 'front');
+
+    // "Hi! I'm Maths Tuttu!" / Battle Speech Callout Bubble
+    if (seq.calloutTimer > 0 && seq.calloutText) {
+      const bubbleAlpha = Math.min(1, seq.calloutTimer * 3.5);
+      drawTuttuSpeechBubble(pivotCharX, pivotCharY - spriteSize * 0.44, seq.calloutText, bubbleAlpha);
+    }
+
+    // 4K Glowing Crescent Katana Slash Arc sweeping straight through active Question Enemy!
     if (seq.slashActive) {
-      seq.slashProgress += 0.036;
-      if (seq.slashProgress >= 0.40 && !seq.sliced) {
-        seq.sliced = true;
-        spawnSparkBurst(targetX, targetY, 34);
+      seq.slashProgress += 0.044;
+      const targetEnemy = waveEnemies[seq.activeTargetIdx];
+      if (seq.slashProgress >= 0.32 && !seq.slicedCurrentEnemy && targetEnemy) {
+        seq.slicedCurrentEnemy = true;
+        targetEnemy.state = 'sliced';
+        targetEnemy.splitP = 0;
+        const ec = getEnemyCoords(targetEnemy);
+        spawnSparkBurst(ec.x, ec.y, 38);
       }
-      drawCrescentKatanaArc(seq.slashProgress, baseOffsetX + posX, baseOffsetY + posY, spriteSize);
+      const arcPos = targetEnemy ? getEnemyCoords(targetEnemy) : { x: pivotCharX, y: pivotCharY };
+      drawCrescentKatanaArc(seq.slashProgress, (pivotCharX + arcPos.x) * 0.5, (pivotCharY + arcPos.y) * 0.5, spriteSize, seq.slashStyle, seq.slashFacing);
       if (seq.slashProgress >= 1.05) {
         seq.slashActive = false;
       }
-    }
-
-    if (seq.sliced) {
-      seq.sliceSplitProgress = Math.min(1, seq.sliceSplitProgress + 0.012);
     }
 
     // Spark particles

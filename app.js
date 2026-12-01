@@ -30,16 +30,24 @@ function initLucideIcons() {
 
 /* ==========================================================================
    0. LIVING MATHEMATICS OF DAILY LIFE: HARMONIC SOUND WAVES & FIBONACCI
-   Seamlessly integrated with website's light emerald background (No Box)
+   100% Full-Viewport-Width (Edge-to-Edge) & Seamless Background Blend
    ========================================================================== */
 function initLivingMathWaveCanvas() {
   const canvas = document.getElementById('living-math-wave-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
 
-  let W = (canvas.width = 900);
-  let H = (canvas.height = 240);
+  let W = 0;
+  let H = 0;
   let time = 0;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    W = canvas.width = rect.width || window.innerWidth;
+    H = canvas.height = rect.height || 240;
+  }
+  window.addEventListener('resize', resize);
+  resize();
 
   const mouse = {
     x: W / 2,
@@ -51,8 +59,8 @@ function initLivingMathWaveCanvas() {
 
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
-    mouse.targetX = ((e.clientX - rect.left) / rect.width) * W;
-    mouse.targetY = ((e.clientY - rect.top) / rect.height) * H;
+    mouse.targetX = e.clientX - rect.left;
+    mouse.targetY = e.clientY - rect.top;
     mouse.hover = true;
   });
 
@@ -62,44 +70,43 @@ function initLivingMathWaveCanvas() {
     mouse.targetY = H / 2;
   });
 
-  // Floating music/math note pearls
-  const pearls = [];
-  const NUM_PEARLS = 7;
-  for (let i = 0; i < NUM_PEARLS; i++) {
-    pearls.push({
-      xRatio: 0.15 + (i / (NUM_PEARLS - 1)) * 0.7,
-      label: ['f₁', 'sin', '440Hz', 'Φ', 'cos', '880Hz', 'f₃'][i],
-      phase: i * 0.9,
-      size: 4.5 + (i % 3) * 1.5
-    });
-  }
+  // Math & sound note pearls distributed gracefully across full screen width
+  const pearls = [
+    { xRatio: 0.10, label: 'f₁ (Bass)', phase: 0.2, size: 5 },
+    { xRatio: 0.22, label: 'sin(ωt)', phase: 1.1, size: 4.5 },
+    { xRatio: 0.35, label: '440 Hz (A4)', phase: 2.0, size: 5.5 },
+    { xRatio: 0.50, label: 'Φ = 1.618', phase: 3.1, size: 6.5 },
+    { xRatio: 0.65, label: 'cos(θ)', phase: 4.2, size: 4.5 },
+    { xRatio: 0.78, label: '880 Hz (Octave)', phase: 5.0, size: 5.5 },
+    { xRatio: 0.90, label: 'f₃ (Treble)', phase: 5.9, size: 5 }
+  ];
 
   function render() {
     requestAnimationFrame(render);
 
-    time += 0.02;
+    time += 0.018;
 
     // Smooth mouse interpolation
     mouse.x += (mouse.targetX - mouse.x) * 0.08;
     mouse.y += (mouse.targetY - mouse.y) * 0.08;
 
-    // 100% Transparent clear: blends with background gradient!
+    // 100% Transparent clear: fully blends with hero background gradient!
     ctx.clearRect(0, 0, W, H);
 
     const centerY = H / 2;
-    const mouseDy = (mouse.y - centerY) / centerY;
+    const mouseDy = (mouse.y - centerY) / (centerY || 1);
 
     // 1. Subtle Golden Ratio Fibonacci Spiral in Center
     drawFibonacciCenterSpiral(ctx, W / 2, centerY, time);
 
-    // 2. Multi-Layer Harmonic Sine Waves
+    // 2. Multi-Layer Harmonic Sine Waves (Zero cut-off boxes, pure living ribbons)
     // Layer 1: Soft Translucent Base Silk Wave (Deep Emerald)
     drawSineWaveLayer(ctx, W, H, {
-      amplitude: 26 + mouseDy * 8,
-      frequency: 0.008,
-      phase: time * 1.2,
-      strokeColor: 'rgba(16, 185, 129, 0.35)',
-      fillColor: 'rgba(16, 185, 129, 0.035)',
+      amplitude: 24 + mouseDy * 6,
+      frequency: 0.0035,
+      phase: time * 1.0,
+      colorR: 16, colorG: 185, colorB: 129,
+      alpha: 0.40,
       lineWidth: 2.2,
       glow: true,
       mouse: mouse
@@ -107,36 +114,36 @@ function initLivingMathWaveCanvas() {
 
     // Layer 2: Harmonious 2nd Wave (Vibrant Parrot Green)
     drawSineWaveLayer(ctx, W, H, {
-      amplitude: 34 - mouseDy * 10,
-      frequency: 0.012,
-      phase: time * 1.8 + 1.2,
-      strokeColor: 'rgba(34, 197, 94, 0.65)',
-      fillColor: 'rgba(34, 197, 94, 0.045)',
+      amplitude: 32 - mouseDy * 8,
+      frequency: 0.0055,
+      phase: time * 1.5 + 1.2,
+      colorR: 34, colorG: 197, colorB: 94,
+      alpha: 0.70,
       lineWidth: 2.8,
       glow: true,
       mouse: mouse
     });
 
-    // Layer 3: Crisp Lead Voice Wave (Glowing Mint & Neon Green)
+    // Layer 3: Crisp Lead Voice Wave (Glowing Emerald Ribbon with Pearls)
     const leadWavePoints = drawSineWaveLayer(ctx, W, H, {
-      amplitude: 42 + Math.sin(time * 2) * 6,
-      frequency: 0.015,
-      phase: time * 2.4 + 2.5,
-      strokeColor: 'rgba(16, 185, 129, 0.95)',
-      fillColor: 'rgba(74, 222, 128, 0.075)',
-      lineWidth: 3.2,
+      amplitude: 40 + Math.sin(time * 2.2) * 5,
+      frequency: 0.0075,
+      phase: time * 2.0 + 2.5,
+      colorR: 16, colorG: 185, colorB: 129,
+      alpha: 0.95,
+      lineWidth: 3.4,
       glow: true,
       mouse: mouse,
       returnPoints: true
     });
 
-    // Layer 4: Shimmering Golden Overtones Chord
+    // Layer 4: Shimmering Golden Acoustic Overtones Ribbon
     drawSineWaveLayer(ctx, W, H, {
-      amplitude: 18 + Math.cos(time * 3) * 5,
-      frequency: 0.024,
-      phase: time * 3.2 + 0.5,
-      strokeColor: 'rgba(245, 158, 11, 0.75)',
-      fillColor: 'rgba(251, 191, 36, 0.025)',
+      amplitude: 16 + Math.cos(time * 2.8) * 4,
+      frequency: 0.011,
+      phase: time * 2.6 + 0.8,
+      colorR: 245, colorG: 158, colorB: 11,
+      alpha: 0.80,
       lineWidth: 1.8,
       glow: false,
       mouse: mouse
@@ -151,7 +158,7 @@ function initLivingMathWaveCanvas() {
   requestAnimationFrame(render);
 }
 
-// Function to draw fluid sine wave ribbon
+// Function to draw fluid sine wave ribbon with full screen horizontal fade and zero hard edges
 function drawSineWaveLayer(ctx, W, H, opts) {
   const centerY = H / 2;
   const points = [];
@@ -159,18 +166,25 @@ function drawSineWaveLayer(ctx, W, H, opts) {
   ctx.save();
   ctx.beginPath();
 
+  // Horizontal edge-to-edge fade gradient: smooth seamless entry and exit at screen borders
+  const strokeGrad = ctx.createLinearGradient(0, 0, W, 0);
+  strokeGrad.addColorStop(0, `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, 0)`);
+  strokeGrad.addColorStop(0.04, `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, ${opts.alpha})`);
+  strokeGrad.addColorStop(0.96, `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, ${opts.alpha})`);
+  strokeGrad.addColorStop(1, `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, 0)`);
+
   if (opts.glow) {
-    ctx.shadowColor = opts.strokeColor;
+    ctx.shadowColor = `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, 0.5)`;
     ctx.shadowBlur = 10;
   }
 
-  ctx.strokeStyle = opts.strokeColor;
+  ctx.strokeStyle = strokeGrad;
   ctx.lineWidth = opts.lineWidth;
 
-  for (let x = 0; x <= W; x += 3) {
+  for (let x = 0; x <= W; x += 4) {
     // Distance from mouse for fluid ripple
     const distToMouse = Math.abs(x - opts.mouse.x);
-    const mouseRipple = opts.mouse.hover ? Math.exp(-Math.pow(distToMouse / 120, 2)) * 18 * Math.sin(opts.phase * 2) : 0;
+    const mouseRipple = opts.mouse.hover ? Math.exp(-Math.pow(distToMouse / 140, 2)) * 18 * Math.sin(opts.phase * 2) : 0;
 
     // Harmonic equation: y = A * sin(kx - wt) + harmonic
     const y = centerY +
@@ -186,14 +200,8 @@ function drawSineWaveLayer(ctx, W, H, opts) {
 
   ctx.stroke();
 
-  // Subtle gradient fill to baseline
-  if (opts.fillColor) {
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
-    ctx.closePath();
-    ctx.fillStyle = opts.fillColor;
-    ctx.fill();
-  }
+  // Note: NO baseline rectangular fill! Zero bottom cutoff lines!
+  // The waves float purely in the air, 100% seamlessly blended into the background.
 
   ctx.restore();
 
@@ -203,12 +211,12 @@ function drawSineWaveLayer(ctx, W, H, opts) {
 // Subtle golden spiral in the center
 function drawFibonacciCenterSpiral(ctx, cx, cy, t) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(217, 119, 6, 0.32)'; // Warm Golden Ratio
-  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = 'rgba(217, 119, 6, 0.35)'; // Warm Golden Ratio
+  ctx.lineWidth = 1.4;
   ctx.setLineDash([4, 4]);
 
   const phi = 1.6180339887;
-  const rot = t * 0.25;
+  const rot = t * 0.22;
 
   ctx.beginPath();
   for (let theta = 0; theta < Math.PI * 4; theta += 0.08) {
@@ -224,7 +232,7 @@ function drawFibonacciCenterSpiral(ctx, cx, cy, t) {
   ctx.setLineDash([]);
 
   // Center Golden Seed
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
   ctx.beginPath();
   ctx.arc(cx, cy, 3, 0, Math.PI * 2);
   ctx.fill();
@@ -235,17 +243,17 @@ function drawFibonacciCenterSpiral(ctx, cx, cy, t) {
 // Floating pearls on wave peaks
 function drawFloatingWavePearls(ctx, wavePoints, pearls, t) {
   for (let p of pearls) {
-    const ptIndex = Math.floor(p.xRatio * (wavePoints.length - 1));
+    const ptIndex = Math.min(Math.floor(p.xRatio * (wavePoints.length - 1)), wavePoints.length - 1);
     const pt = wavePoints[ptIndex];
     if (!pt) continue;
 
     // Bobbing offset
     const bob = Math.sin(t * 3 + p.phase) * 5;
     const px = pt.x;
-    const py = pt.y - 10 + bob;
+    const py = pt.y - 12 + bob;
 
     ctx.save();
-    ctx.shadowColor = 'rgba(16, 185, 129, 0.5)';
+    ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
     ctx.shadowBlur = 8;
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#10b981';
@@ -262,11 +270,23 @@ function drawFloatingWavePearls(ctx, wavePoints, pearls, t) {
     ctx.arc(px, py, p.size * 0.45, 0, Math.PI * 2);
     ctx.fill();
 
-    // Math Label
-    ctx.font = 'bold 9px monospace';
+    // Math Label with subtle translucent pill background
+    ctx.font = 'bold 10px monospace';
+    const textWidth = ctx.measureText(p.label).width;
+    
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(px - textWidth / 2 - 4, py - 21, textWidth + 8, 14, 3);
+    } else {
+      ctx.rect(px - textWidth / 2 - 4, py - 21, textWidth + 8, 14);
+    }
+    ctx.fill();
+
     ctx.fillStyle = '#065f46';
     ctx.textAlign = 'center';
-    ctx.fillText(p.label, px, py - 7);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.label, px, py - 14);
 
     ctx.restore();
   }

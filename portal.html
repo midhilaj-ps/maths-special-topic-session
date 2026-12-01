@@ -51,10 +51,19 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <style>
+    html, body {
+      overflow-x: hidden;
+      max-width: 100vw;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
+      position: relative;
+    }
+    img, svg, video, canvas {
+      max-width: 100%;
     }
     h1, h2, h3, h4, .font-heading {
       font-family: 'Outfit', sans-serif;
@@ -67,6 +76,17 @@
       50% { box-shadow: 0 0 0 12px rgba(34, 197, 94, 0); }
     }
     .pulse-glow { animation: pulseGlow 2s infinite; }
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    @media (max-width: 768px) {
+      button, [role="button"], a.btn {
+        min-height: 44px;
+        touch-action: manipulation;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
@@ -94,7 +114,7 @@
       <!-- Brand Logo -->
       <div class="flex items-center gap-3">
         <a href="index.html" class="flex items-center group">
-          <img src="simmaths-logo.png" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='assets/simmaths-logo.png';}" alt="SIMMATHS" class="h-10 w-auto object-contain">
+          <img src="simmaths-logo.png?v=2" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='assets/simmaths-logo.png?v=2';}" alt="SIMMATHS" class="h-11 sm:h-13 w-auto object-contain">
         </a>
         <div class="hidden sm:block pl-3 border-l border-slate-200">
           <div class="text-xs font-black uppercase tracking-wider text-emerald-800">Learning &amp; Fee Portal</div>

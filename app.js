@@ -2026,29 +2026,26 @@ function initTuttuSwordCinematicFX() {
 
       if (t < 0.75) {
         const p = easeOutCubic(t / 0.75);
-        tgt.posX = (1 - p) * maxMoveX * 1.0 + Math.sin(p * Math.PI) * 24;
-        tgt.posY = (1 - p) * (-maxMoveY * 0.75) + Math.sin(p * Math.PI) * 16;
-        tgt.posZ = -(1 - p) * focalDist * 0.65 + Math.sin(p * Math.PI) * 40;
-        tgt.alpha = Math.min(1, 0.38 + p * 0.85);
-        activeFlipOffset = easeInOutCubic(p) * Math.PI * 2;
-        tgt.rollBase = (1 - p) * -0.25;
-        tgt.pitch = Math.sin(p * Math.PI) * 0.32;
-        tgt.rArmRot = 0.78;
-        tgt.lLegRot = Math.sin(t * 18) * 0.34;
-        tgt.rLegRot = -Math.sin(t * 18) * 0.32;
-        tgt.orbitAlpha = 0.70;
+        tgt.posX = (1 - p) * maxMoveX * 0.95 + Math.sin(p * Math.PI) * 18;
+        tgt.posY = (1 - p) * (-maxMoveY * 0.65) + Math.sin(p * Math.PI) * 12;
+        tgt.posZ = -(1 - p) * focalDist * 0.55 + Math.sin(p * Math.PI) * 28;
+        tgt.alpha = Math.min(1, 0.42 + p * 0.85);
+        tgt.rollBase = (1 - p) * -0.14;
+        tgt.rArmRot = 0.74;
+        tgt.lLegRot = Math.sin(t * 16) * 0.28;
+        tgt.rLegRot = -Math.sin(t * 16) * 0.26;
+        tgt.orbitAlpha = 0.42;
       } else if (t < 1.25) {
         // Hover Greeting Pose ("Hi! I'm Maths Tuttu! 👋") sliding gently toward Enemy #0
         const p = easeInOutCubic((t - 0.75) / 0.50);
         tgt.posX = -p * maxMoveX * 0.16;
-        tgt.posY = Math.sin(p * Math.PI) * 10 - p * 8;
-        tgt.posZ = 65;
-        tgt.rollBase = -p * 0.08;
-        tgt.pitch = -0.14 + p * 0.22;
+        tgt.posY = Math.sin(p * Math.PI) * 8 - p * 6;
+        tgt.posZ = 45;
+        tgt.rollBase = -p * 0.06;
         tgt.rArmRot = 0.68 + p * 0.24;
-        tgt.lLegRot = -0.18 * p;
-        tgt.rLegRot = 0.16 * p;
-        tgt.orbitAlpha = 0.45;
+        tgt.lLegRot = -0.16 * p;
+        tgt.rLegRot = 0.15 * p;
+        tgt.orbitAlpha = 0.30;
 
         if (!seq.lockRingTriggered) {
           seq.lockRingTriggered = true;
@@ -2061,27 +2058,19 @@ function initTuttuSwordCinematicFX() {
           });
         }
       } else {
-        // Seamlessly wrap 2π flip angle & hand off directly into Wave Act 1!
-        cur.flipAngle = ((cur.flipAngle % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+        // Seamlessly hand off directly into Wave Act 1 at exact Attack #0 curve point!
+        cur.flipAngle = 0;
         seq.active = false;
-        loopT = 1.05; // Lands straight onto the pre-coil glide toward Enemy #0!
+        loopT = 1.05;
         lastLoopSlashAct = -1;
       }
     } else {
       // ================================================================
-      // UNBROKEN FREE-FLOW 3D ACROBATIC & QUESTION-ENEMY COMBAT LOOP
-      // Continuous position splines + momentum-coupled legs/arms/ribbons
+      // SMOOTH UPRIGHT FREE-FLOW BATTLE LOOP VS QUESTION-MONSTER ENEMIES
+      // Zero spinning/flipping: always upright, crisp & connected!
       // ================================================================
       const prevLoopT = loopT;
       loopT = (loopT + dt) % LOOP_DURATION;
-      const crossBoundary =
-        (prevLoopT < 2.8 && loopT >= 2.8) ||
-        (prevLoopT < 6.0 && loopT >= 6.0) ||
-        (prevLoopT < 8.8 && loopT >= 8.8) ||
-        (loopT < prevLoopT);
-      if (crossBoundary) {
-        cur.flipAngle = ((cur.flipAngle % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-      }
       if (loopT < prevLoopT) {
         lastLoopSlashAct = -1;
         spawnEnemyWave();
@@ -2090,108 +2079,96 @@ function initTuttuSwordCinematicFX() {
       }
 
       if (loopT < 2.8) {
-        // PHASE 1 (0.0 -> 2.8s): Smooth Arc Left -> Coil -> Flowing Slash Enemy #0!
+        // PHASE 1 (0.0 -> 2.8s): Smooth Upright Glide Left -> Slash Enemy #0!
         const u = loopT / 2.8;
         const swoop = Math.sin(u * Math.PI);
-        tgt.posX = -swoop * maxMoveX * 0.82 + Math.sin(u * Math.PI * 2) * 18;
-        tgt.posY = -Math.sin(u * Math.PI * 2) * maxMoveY * 0.24 - swoop * maxMoveY * 0.10;
-        tgt.posZ = Math.sin(u * Math.PI) * 95;
-        tgt.yaw = 0.25 * Math.sin(u * Math.PI);
-        tgt.pitch = swoop * 0.22;
-        tgt.rollBase = -swoop * 0.22;
-        tgt.orbitAlpha = 0.42;
+        tgt.posX = -swoop * maxMoveX * 0.78 + Math.sin(u * Math.PI * 2) * 14;
+        tgt.posY = -Math.sin(u * Math.PI * 2) * maxMoveY * 0.18 - swoop * maxMoveY * 0.08;
+        tgt.posZ = Math.sin(u * Math.PI) * 55;
+        tgt.rollBase = -swoop * 0.12;
+        tgt.orbitAlpha = 0.28;
 
-        // Connected leg stride -> coil -> strike kick
         if (u < 0.48) {
-          tgt.rArmRot = 0.92 * easeInOutCubic(u / 0.48);
-          tgt.lLegRot = 0.24 * Math.sin(u * Math.PI * 3);
-          tgt.rLegRot = -0.22 * Math.sin(u * Math.PI * 3);
+          tgt.rArmRot = 0.90 * easeInOutCubic(u / 0.48);
+          tgt.lLegRot = 0.20 * Math.sin(u * Math.PI * 3);
+          tgt.rLegRot = -0.18 * Math.sin(u * Math.PI * 3);
         } else {
           const su = easeOutCubic((u - 0.48) / 0.52);
-          tgt.rArmRot = 0.92 - Math.sin(su * Math.PI) * 1.98;
-          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.36; // Clean front knee kick!
-          tgt.rLegRot = Math.sin(su * Math.PI) * 0.34;  // Clean back leg counter-extension!
-          tgt.squint = Math.sin(su * Math.PI) * 0.42;
+          tgt.rArmRot = 0.90 - Math.sin(su * Math.PI) * 1.95;
+          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.30;
+          tgt.rLegRot = Math.sin(su * Math.PI) * 0.28;
+          tgt.squint = Math.sin(su * Math.PI) * 0.40;
           if (lastLoopSlashAct !== 1) {
             lastLoopSlashAct = 1;
             triggerSlashFX('down', 0, 1, 'Solved! ⚡');
           }
         }
       } else if (loopT < 6.0) {
-        // PHASE 2 (2.8 -> 6.0s): Continuous Momentum Vault Up -> 3D Backflip & Smooth Turn Right -> Slash Enemy #1!
+        // PHASE 2 (2.8 -> 6.0s): Smooth Upright Glide Across to Top-Right -> Slash Enemy #1!
         const u = (loopT - 2.8) / 3.2;
         const arch = Math.sin(u * Math.PI);
-        // Glides smoothly across from Left (x<0) through Top Sky Arch to Top-Right Enemy #1 (x>0), then arcs back toward center!
-        tgt.posX = Math.sin((u - 0.15) * Math.PI * 1.15) * maxMoveX * 0.88;
-        tgt.posY = -arch * maxMoveY * 0.84;
-        tgt.posZ = Math.sin(u * Math.PI * 2) * 105;
-        // Full smooth 360° backflip (-2π) tied directly to the parabolic vault!
-        activeFlipOffset = -easeInOutCubic(u) * Math.PI * 2;
-        // Smooth continuous cosine turn (turns gracefully right near peak of flip & returns gracefully!)
-        tgt.yaw = easeInOutCubic(arch) * (Math.PI - 0.25);
-        tgt.pitch = Math.sin(u * Math.PI * 2) * 0.30;
-        tgt.orbitAlpha = 0.68 * arch;
+        tgt.posX = Math.sin(u * Math.PI) * maxMoveX * 0.76;
+        tgt.posY = -arch * maxMoveY * 0.62;
+        tgt.posZ = Math.sin(u * Math.PI * 2) * 45;
+        tgt.rollBase = arch * 0.12; // Gentle natural lean, stays completely upright!
+        tgt.orbitAlpha = 0.32 * arch;
 
-        if (u < 0.55) {
-          tgt.rArmRot = 0.86 * clamp01(u / 0.35);
-          tgt.lLegRot = -0.22 * arch + Math.sin(u * Math.PI * 4) * 0.20;
-          tgt.rLegRot = 0.24 * arch - Math.sin(u * Math.PI * 4) * 0.20;
+        if (u < 0.52) {
+          tgt.rArmRot = 0.84 * clamp01(u / 0.36);
+          tgt.lLegRot = -0.18 * arch + Math.sin(u * Math.PI * 4) * 0.16;
+          tgt.rLegRot = 0.20 * arch - Math.sin(u * Math.PI * 4) * 0.16;
         } else {
-          const su = easeOutCubic((u - 0.55) / 0.45);
-          tgt.rArmRot = -0.82 + Math.sin(su * Math.PI) * 1.92;
-          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.34;
-          tgt.rLegRot = Math.sin(su * Math.PI) * 0.36;
-          tgt.squint = Math.sin(su * Math.PI) * 0.42;
+          const su = easeOutCubic((u - 0.52) / 0.48);
+          tgt.rArmRot = -0.78 + Math.sin(su * Math.PI) * 1.85;
+          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.28;
+          tgt.rLegRot = Math.sin(su * Math.PI) * 0.30;
+          tgt.squint = Math.sin(su * Math.PI) * 0.40;
           if (lastLoopSlashAct !== 2) {
             lastLoopSlashAct = 2;
-            triggerSlashFX('up', 1, -1, 'Got it! ✓');
+            triggerSlashFX('up', 1, 1, 'Got it! ✓');
           }
         }
       } else if (loopT < 8.8) {
-        // PHASE 3 (6.0 -> 8.8s): Fluid Corkscrew Descent Left -> Tornado Power Cleave on Enemy #2!
+        // PHASE 3 (6.0 -> 8.8s): Smooth Swoop Down-Left -> Cleave Enemy #2!
         const u = (loopT - 6.0) / 2.8;
-        const spiral = Math.sin(u * Math.PI);
-        tgt.posX = Math.cos(u * Math.PI * 1.5) * maxMoveX * 0.45 - spiral * maxMoveX * 0.62;
-        tgt.posY = Math.sin(u * Math.PI * 2) * maxMoveY * 0.34 + spiral * maxMoveY * 0.48;
-        tgt.posZ = spiral * 125;
-        // Smooth +360° forward cartwheel roll while spiraling into Lower-Left Enemy #2!
-        activeFlipOffset = easeInOutCubic(u) * Math.PI * 2;
-        tgt.yaw = 0.38 * Math.sin(u * Math.PI * 2);
-        tgt.pitch = Math.cos(u * Math.PI * 2) * 0.28;
-        tgt.orbitAlpha = 0.82 * spiral;
+        const dive = Math.sin(u * Math.PI);
+        tgt.posX = -dive * maxMoveX * 0.68;
+        tgt.posY = dive * maxMoveY * 0.48;
+        tgt.posZ = dive * 60;
+        tgt.rollBase = -dive * 0.13;
+        tgt.orbitAlpha = 0.36 * dive;
 
-        if (u < 0.52) {
-          tgt.rArmRot = Math.sin(u * Math.PI * 5) * 0.92;
-          tgt.lLegRot = Math.sin(u * Math.PI * 6) * 0.32;
-          tgt.rLegRot = -Math.sin(u * Math.PI * 6) * 0.30;
+        if (u < 0.50) {
+          tgt.rArmRot = 0.92 * easeInOutCubic(u / 0.50);
+          tgt.lLegRot = Math.sin(u * Math.PI * 4) * 0.24;
+          tgt.rLegRot = -Math.sin(u * Math.PI * 4) * 0.22;
         } else {
-          const su = easeOutCubic((u - 0.52) / 0.48);
-          tgt.rArmRot = 0.98 - Math.sin(su * Math.PI) * 2.08;
-          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.38;
-          tgt.rLegRot = Math.sin(su * Math.PI) * 0.34;
-          tgt.squint = Math.sin(su * Math.PI) * 0.42;
+          const su = easeOutCubic((u - 0.50) / 0.50);
+          tgt.rArmRot = 0.94 - Math.sin(su * Math.PI) * 2.02;
+          tgt.lLegRot = -Math.sin(su * Math.PI) * 0.32;
+          tgt.rLegRot = Math.sin(su * Math.PI) * 0.28;
+          tgt.squint = Math.sin(su * Math.PI) * 0.40;
           if (lastLoopSlashAct !== 3) {
             lastLoopSlashAct = 3;
             triggerSlashFX('power', 2, 1, 'All Solved! ⚡');
           }
         }
       } else {
-        // PHASE 4 (8.8 -> 10.2s): Graceful Rising Sky Arc Back to Center Hub (Seamless C1 Continuity!)
+        // PHASE 4 (8.8 -> 10.2s): Smooth Upright Glide Back to Center Hover
         const u = (loopT - 8.8) / 1.4;
         const arc = Math.sin(u * Math.PI);
-        tgt.posX = Math.sin(u * Math.PI) * maxMoveX * 0.32;
-        tgt.posY = -arc * maxMoveY * 0.42;
-        tgt.posZ = Math.sin(u * Math.PI) * 70;
-        tgt.rollBase = Math.sin(u * Math.PI) * 0.22;
-        tgt.pitch = -arc * 0.20;
-        tgt.rArmRot = Math.sin(u * Math.PI * 2) * 0.45;
-        tgt.lLegRot = Math.sin(u * Math.PI * 3) * 0.26;
-        tgt.rLegRot = -Math.sin(u * Math.PI * 3) * 0.24;
-        tgt.orbitAlpha = 0.45;
+        tgt.posX = Math.sin(u * Math.PI) * maxMoveX * 0.24;
+        tgt.posY = -arc * maxMoveY * 0.26;
+        tgt.posZ = Math.sin(u * Math.PI) * 35;
+        tgt.rollBase = Math.sin(u * Math.PI) * 0.08;
+        tgt.rArmRot = Math.sin(u * Math.PI * 2) * 0.28;
+        tgt.lLegRot = Math.sin(u * Math.PI * 2) * 0.20;
+        tgt.rLegRot = -Math.sin(u * Math.PI * 2) * 0.18;
+        tgt.orbitAlpha = 0.24;
       }
     }
 
-    // Physical Coupling: Arm swings counter-balance left arm, body banks with velocity, eyes lock active enemy!
+    // Physical Coupling: Arm swings counter-balance left arm, body banks gently, eyes track enemy!
     tgt.lArmRot = -0.58 * tgt.rArmRot + Math.sin(globalTime * 4.2) * 0.08;
     const prevX = cur.posX;
     const prevY = cur.posY;
@@ -2202,20 +2179,20 @@ function initTuttuSwordCinematicFX() {
     cur.vx = (cur.posX - prevX) / dt;
     cur.vy = (cur.posY - prevY) / dt;
 
-    // Velocity-coupled banking + fluid limb follow-through + dynamic wind-drag headband ribbons!
+    // Gentle upright velocity-coupled banking (zero spinning/flipping!)
     const speedMag = Math.hypot(cur.vx, cur.vy);
-    const velLean = Math.max(-0.22, Math.min(0.22, cur.vx * 0.00045));
+    const velLean = Math.max(-0.10, Math.min(0.10, cur.vx * 0.00025));
     cur.rollBase = damp(cur.rollBase, tgt.rollBase + velLean, 10, dt);
-    cur.flipAngle = damp(cur.flipAngle, activeFlipOffset, 12, dt);
-    cur.yaw = damp(cur.yaw, tgt.yaw, 7.5, dt);
-    cur.pitch = damp(cur.pitch, tgt.pitch, 8.0, dt);
+    cur.flipAngle = 0;
+    cur.yaw = 0;
+    cur.pitch = 0;
     cur.scaleX = damp(cur.scaleX, tgt.scaleX, 10, dt);
     cur.scaleY = damp(cur.scaleY, tgt.scaleY, 10, dt);
     cur.alpha = damp(cur.alpha, tgt.alpha, 10, dt);
     cur.rArmRot = damp(cur.rArmRot, tgt.rArmRot, 14, dt);
     cur.lArmRot = damp(cur.lArmRot, tgt.lArmRot, 12, dt);
-    cur.lLegRot = damp(cur.lLegRot, tgt.lLegRot + Math.max(-0.14, Math.min(0.14, cur.vy * 0.0003)), 12, dt);
-    cur.rLegRot = damp(cur.rLegRot, tgt.rLegRot - Math.max(-0.14, Math.min(0.14, cur.vy * 0.0003)), 12, dt);
+    cur.lLegRot = damp(cur.lLegRot, tgt.lLegRot + Math.max(-0.10, Math.min(0.10, cur.vy * 0.0002)), 12, dt);
+    cur.rLegRot = damp(cur.rLegRot, tgt.rLegRot - Math.max(-0.10, Math.min(0.10, cur.vy * 0.0002)), 12, dt);
     cur.squint = damp(cur.squint, tgt.squint, 14, dt);
     cur.orbitAlpha = damp(cur.orbitAlpha, tgt.orbitAlpha, 6, dt);
 
@@ -2231,24 +2208,21 @@ function initTuttuSwordCinematicFX() {
       const aimY = Math.max(-0.65, Math.min(0.65, dy / (H * 0.32)));
       cur.gazeX = damp(cur.gazeX, aimX, 9, dt);
       cur.gazeY = damp(cur.gazeY, aimY, 9, dt);
-      cur.headRot = damp(cur.headRot, aimX * 0.14, 8, dt);
+      cur.headRot = damp(cur.headRot, aimX * 0.12, 8, dt);
     } else {
       cur.gazeX = damp(cur.gazeX, Math.sin(globalTime * 1.4) * 0.45 + cursorNorm.x * 0.45, 7, dt);
       cur.gazeY = damp(cur.gazeY, Math.cos(globalTime * 1.1) * 0.18 + cursorNorm.y * 0.30, 7, dt);
-      cur.headRot = damp(cur.headRot, cursorNorm.x * 0.08 + velLean * 0.5, 7, dt);
+      cur.headRot = damp(cur.headRot, cursorNorm.x * 0.08 + velLean * 0.4, 7, dt);
     }
-    const targetRibbon = Math.max(-0.45, Math.min(0.65, -cur.vx * 0.0008 + Math.sin(globalTime * 8.5) * (0.14 + Math.min(0.20, speedMag * 0.0004))));
+    const targetRibbon = Math.max(-0.35, Math.min(0.50, -cur.vx * 0.0006 + Math.sin(globalTime * 7.5) * (0.12 + Math.min(0.16, speedMag * 0.0003))));
     cur.ribbonRot = damp(cur.ribbonRot, targetRibbon, 11, dt);
 
-    const bodyRot = cur.rollBase + cur.flipAngle;
+    const bodyRot = cur.rollBase;
 
-    // Apply smooth 3D Perspective scale & CSS 3D hardware stage tilt
-    const perspScale = Math.max(0.58, Math.min(1.22, focalDist / Math.max(240, focalDist - cur.posZ)));
+    // Gentle Z-depth scale with zero CSS tilt blur
+    const perspScale = Math.max(0.65, Math.min(1.12, focalDist / Math.max(240, focalDist - cur.posZ)));
     const spriteSize = baseSpriteSize * perspScale;
-
-    const cssPitchDeg = Math.max(-22, Math.min(22, (cur.pitch * 180) / Math.PI * 0.72));
-    const cssYawDeg = Math.max(-24, Math.min(24, Math.sin(cur.yaw) * 22));
-    canvas.style.transform = `perspective(900px) rotateX(${cssPitchDeg.toFixed(2)}deg) rotateY(${cssYawDeg.toFixed(2)}deg)`;
+    if (canvas.style.transform) canvas.style.transform = '';
 
     const pivotCharX = baseOffsetX + baseSpriteSize * 0.52 + cur.posX * perspScale;
     const pivotCharY = baseOffsetY + baseSpriteSize * 0.52 + cur.posY * perspScale;
@@ -2325,14 +2299,9 @@ function initTuttuSwordCinematicFX() {
       ctx.save();
       ctx.globalAlpha = cur.alpha;
 
-      const cosYaw = Math.cos(cur.yaw);
-      const yawSign = cosYaw >= 0 ? 1 : -1;
-      const yawWidth = yawSign * Math.max(0.80, Math.abs(cosYaw));
-      const pitchHeight = Math.max(0.86, Math.abs(Math.cos(cur.pitch)));
-
       ctx.translate(pivotCharX, pivotCharY);
       ctx.rotate(bodyRot);
-      ctx.scale(cur.scaleX * yawWidth, cur.scaleY * pitchHeight);
+      ctx.scale(cur.scaleX, cur.scaleY);
       ctx.translate(-spriteSize * 0.52, -spriteSize * 0.52);
 
       // Layer 1 (Back): Headband Ribbons pinned to head neck/knot

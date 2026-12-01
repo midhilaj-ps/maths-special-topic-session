@@ -7,6 +7,9 @@
   <meta http-equiv="Expires" content="0">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; frame-src https://meet.jit.si https://meet.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.tailwindcss.com https://unpkg.com; form-action 'self' https://wa.me; base-uri 'self'; object-src 'none';">
   <title>Crack Any Maths Topic in Just 1 Session! | SIMMATHS - Online Maths Training by EEYES</title>
   <meta name="description" content="SIMMATHS presents Maths Special Topic Session by EEYES. Become a Pro in Your Weakest Area. 1 Session. 1 Topic. Complete Mastery.">
   <link rel="icon" type="image/png" href="favicon.png">
@@ -150,9 +153,12 @@
   </header>
 
   <!-- Hero Section (Video-Inspired Split Composition • Light White & Emerald/Parrot Green Theme) -->
-  <section class="relative hero-gradient bg-gradient-to-b from-emerald-50 via-green-50/70 to-white text-slate-900 pt-8 pb-8 lg:pt-12 lg:pb-10 overflow-hidden" style="background: radial-gradient(circle at 75% 35%, #ecfdf5 0%, #f0fdf4 45%, #ffffff 100%) !important;">
+  <section id="hero-section" class="relative hero-gradient bg-gradient-to-b from-emerald-50 via-green-50/70 to-white text-slate-900 pt-8 pb-8 lg:pt-12 lg:pb-10 overflow-hidden" style="background: radial-gradient(circle at 75% 35%, #ecfdf5 0%, #f0fdf4 45%, #ffffff 100%) !important;">
     <!-- Interactive AI Mathematical Particle Background Canvas -->
     <canvas id="math-canvas"></canvas>
+
+    <!-- Full-Hero Unboxed Interactive Maths Tuttu Canvas (glides freely across entire screen & behind hero text!) -->
+    <canvas id="tuttu-sword-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-[6]"></canvas>
 
     <!-- Background Mathematical floating watermark symbols -->
     <div class="floating-symbol top-12 left-6 text-5xl text-emerald-500/10">√x</div>
@@ -160,16 +166,16 @@
     <div class="floating-symbol bottom-24 left-16 text-6xl text-emerald-500/10">∫</div>
     <div class="floating-symbol bottom-20 right-1/3 text-6xl text-emerald-500/10">∑</div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
 
-      <!-- Video-Style Split Hero Grid: Left Bold Headline, Subheadline & CTAs + Right Maths Ninja Mascot -->
+      <!-- Video-Style Split Hero Grid: Left Bold Headline, Subheadline & CTAs + Right Open Arena -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
 
-        <!-- Left Column: Bold Headline, Subheadline, Pill CTA & 4 Mini Feature Icons -->
-        <div class="lg:col-span-6 space-y-6 text-left">
+        <!-- Left Column: Centered cleanly on Mobile/Tablet; Left-aligned Split Hero on Desktop -->
+        <div class="lg:col-span-6 space-y-6 text-center lg:text-left">
 
           <!-- Eyebrow Tag -->
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/90 border border-green-300/80 text-emerald-800 text-[11px] sm:text-xs font-extrabold tracking-wider uppercase shadow-sm">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/95 border border-green-300/80 text-emerald-800 text-[11px] sm:text-xs font-extrabold tracking-wider uppercase shadow-sm mx-auto lg:mx-0">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
             <span>MATHS TUTTU TRAINING &bull; 1 SESSION. 1 TOPIC.</span>
           </div>
@@ -181,12 +187,12 @@
           </h1>
 
           <!-- Concise Subheadline for School Learners & Exam Aspirants -->
-          <p class="text-base sm:text-lg text-slate-600 font-medium leading-relaxed max-w-xl">
-            Watch <strong class="text-emerald-800">Maths Tuttu</strong> slice through tough equations using smart shortcuts, clear logic, and 45-second speed. Tailored for <strong class="text-slate-800">School Students (Classes 5–12)</strong> &amp; <strong class="text-slate-800">Competitive Exam Aspirants (PSC, SSC, RRB)</strong>.
+          <p class="text-base sm:text-lg text-slate-700 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0" style="text-shadow: 0 1px 12px rgba(255, 255, 255, 0.95);">
+            Watch <strong class="text-emerald-800">Maths Tuttu</strong> slice through tough equations using smart shortcuts, clear logic, and 45-second speed. Tailored for <strong class="text-slate-900">School Students (Classes 5–12)</strong> &amp; <strong class="text-slate-900">Competitive Exam Aspirants (PSC, SSC, RRB)</strong>.
           </p>
 
           <!-- Primary Video-Style Green Pill CTA + Secondary Action -->
-          <div class="pt-1 flex flex-wrap items-center gap-3.5 sm:gap-4">
+          <div class="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-3.5 sm:gap-4">
             <a href="#book-slot" class="px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 hover:from-green-500 hover:to-emerald-500 text-white font-black text-sm sm:text-base shadow-xl shadow-green-600/25 transition-all transform hover:-translate-y-0.5 flex items-center gap-2.5 pulse-glow">
               <span>Join Training / Enroll Now</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -205,9 +211,9 @@
             </button>
           </div>
 
-          <!-- 4 Clean Mini-Feature Strip below CTAs (Directly mirroring video hero's bottom-left 4-icon bar) -->
-          <div class="pt-5 mt-2 border-t border-emerald-200/70 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div class="flex items-start gap-2.5">
+          <!-- 4 Clean Mini-Feature Strip below CTAs (Centered on Mobile/Tablet; Left on Desktop) -->
+          <div class="pt-5 mt-2 border-t border-emerald-200/70 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-lg sm:max-w-2xl lg:max-w-none mx-auto lg:mx-0">
+            <div class="flex items-start justify-center lg:justify-start gap-2.5 text-left">
               <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                 <i data-lucide="zap" class="w-4 h-4"></i>
               </div>
@@ -217,7 +223,7 @@
               </div>
             </div>
 
-            <div class="flex items-start gap-2.5">
+            <div class="flex items-start justify-center lg:justify-start gap-2.5 text-left">
               <div class="w-8 h-8 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
                 <i data-lucide="video" class="w-4 h-4"></i>
               </div>
@@ -227,7 +233,7 @@
               </div>
             </div>
 
-            <div class="flex items-start gap-2.5">
+            <div class="flex items-start justify-center lg:justify-start gap-2.5 text-left">
               <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
                 <i data-lucide="graduation-cap" class="w-4 h-4"></i>
               </div>
@@ -237,7 +243,7 @@
               </div>
             </div>
 
-            <div class="flex items-start gap-2.5">
+            <div class="flex items-start justify-center lg:justify-start gap-2.5 text-left">
               <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                 <i data-lucide="clock" class="w-4 h-4"></i>
               </div>
@@ -255,20 +261,17 @@
           <!-- Breathing Emerald Energy Aura behind Tuttu -->
           <div class="absolute inset-4 bg-gradient-to-tr from-green-300/40 via-emerald-200/35 to-teal-200/25 rounded-full blur-3xl pointer-events-none aura-breath"></div>
 
-          <!-- Interactive 4K Articulated Character Stage -->
-          <div id="ninja-hero-stage" onclick="triggerNinjaSlice(this)" class="relative w-full max-w-[360px] sm:max-w-[490px] lg:max-w-[540px] aspect-square mx-auto cursor-pointer group overflow-visible">
+          <!-- Interactive Full-Hero Stage Anchor (Zero box boundary — Tuttu glides freely behind & across screen!) -->
+          <div id="ninja-hero-stage" onclick="triggerNinjaSlice(this)" class="relative w-full max-w-[360px] sm:max-w-[490px] lg:max-w-[540px] min-h-[300px] sm:min-h-[380px] lg:aspect-square mx-auto cursor-pointer group overflow-visible">
             
-            <!-- Instant Fallback Sprite (Hidden seamlessly once 5 skeletal rig bones initialize) -->
+            <!-- Instant Fallback Sprite (Hidden seamlessly once skeletal rig initializes) -->
             <img 
               id="ninja-hero-img"
               src="maths-ninja-hero.png?v=4" 
               onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='assets/maths-ninja-hero.png?v=4';}"
-              alt="SIMMATHS Maths Tuttu Mascot flying in and swinging ruler sword" 
+              alt="SIMMATHS Maths Tuttu Mascot gliding across hero and slicing equations" 
               class="w-full h-full object-contain ninja-hero-blend select-none transition-opacity duration-300"
             >
-
-            <!-- Unified 4K HiDPI Skeletal Character + Katana Slash Canvas -->
-            <canvas id="tuttu-sword-canvas" class="absolute -inset-4 sm:-inset-12 lg:-inset-14 w-[calc(100%+2rem)] sm:w-[calc(100%+6rem)] lg:w-[calc(100%+7rem)] h-[calc(100%+2rem)] sm:h-[calc(100%+6rem)] lg:h-[calc(100%+7rem)] pointer-events-none z-20"></canvas>
 
             <!-- Floating Interactive Slice Pills (School & Competitive Speed Badges) -->
             <div class="hidden sm:flex items-center gap-2 absolute top-3 left-0 px-3.5 py-2 rounded-2xl bg-white/85 backdrop-blur-md border border-emerald-200/80 shadow-lg text-xs font-extrabold text-slate-800 math-orbit-badge z-30">
@@ -1452,6 +1455,11 @@
 
         <!-- Form Body -->
         <form id="session-booking-form" class="p-6 sm:p-10 space-y-6">
+          <!-- Silent Anti-Bot Honeypot Trap (hidden from real learners) -->
+          <div style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden;" aria-hidden="true">
+            <label for="hp-company-website">Leave this blank</label>
+            <input type="text" id="hp-company-website" name="company_website" tabindex="-1" autocomplete="off">
+          </div>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             
@@ -1990,7 +1998,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="app.js?v=4.7"></script>
+  <script src="app.js?v=5.1"></script>
   <script>
     function toggleMobileNavMenu() {
       var drawer = document.getElementById('mobile-nav-drawer');

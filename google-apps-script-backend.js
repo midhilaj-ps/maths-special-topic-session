@@ -21,8 +21,27 @@
  * 9. In the SIMMATHS Admin Portal under "Google Drive & Cloud Database", paste the Web App URL and click "Save URL"!
  */
 
+var MAX_PAYLOAD_CHARS = 500000;
+
+function isAuthorizedRequest(e, parsedBody) {
+  // Optional Shared Secret Firewall: in Apps Script -> Project Settings -> Script Properties,
+  // set SIMMATHS_API_KEY to lock cloud read/writes to authorized portal syncs only.
+  var expectedKey = PropertiesService.getScriptProperties().getProperty("SIMMATHS_API_KEY");
+  if (!expectedKey) return true;
+  var provided = (e && e.parameter && e.parameter.key) || (parsedBody && parsedBody.authToken) || "";
+  return provided === expectedKey;
+}
+
+function hasUnsafePayload(raw) {
+  return /<script\b|javascript:|vbscript:|on(?:error|load)\s*=/i.test(raw || "");
+}
+
 function doGet(e) {
   try {
+    if (!isAuthorizedRequest(e, null)) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "FORBIDDEN", message: "Invalid API key" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName("PortalData");
     if (!sheet) {
@@ -43,15 +62,33 @@ function doGet(e) {
 
 function doPost(e) {
   try {
+    var postData = "";
+    if (e && e.postData && e.postData.contents) {
+      postData = e.postData.contents;
+    }
+
+    if (postData.length > MAX_PAYLOAD_CHARS) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "REJECTED", message: "Payload too large" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (hasUnsafePayload(postData)) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "BLOCKED", message: "Unsafe script payload rejected" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var parsed = {};
+    if (postData) {
+      parsed = JSON.parse(postData); // Reject malformed non-JSON probes
+    }
+    if (!isAuthorizedRequest(e, parsed)) {
+      return ContentService.createTextOutput(JSON.stringify({ status: "FORBIDDEN", message: "Unauthorized sync request" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName("PortalData");
     if (!sheet) {
       sheet = ss.insertSheet("PortalData");
-    }
-    
-    var postData = "";
-    if (e && e.postData && e.postData.contents) {
-      postData = e.postData.contents;
     }
     
     if (postData) {

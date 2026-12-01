@@ -8,7 +8,43 @@ services:
       - path: /*
         name: Cache-Control
         value: public, max-age=3600
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains; preload
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-XSS-Protection
+        value: 1; mode=block
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self "https://meet.jit.si"), microphone=(self "https://meet.jit.si"), geolocation=(), payment=(), usb=(), interest-cohort=()
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; frame-src https://meet.jit.si https://meet.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.tailwindcss.com https://unpkg.com; form-action 'self' https://wa.me; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests;"
     routes:
+      - type: rewrite
+        source: /server.py
+        destination: /index.html
+      - type: rewrite
+        source: /render.yaml
+        destination: /index.html
+      - type: rewrite
+        source: /google-apps-script-backend.js
+        destination: /index.html
+      - type: rewrite
+        source: /security-audit.log
+        destination: /index.html
       - type: rewrite
         source: /*
         destination: /index.html

@@ -5,10 +5,30 @@
  * Corporate Entity: EEYES EXPORTS AND IMPORTS LLP
  */
 
-// Global State
+// Global State & Client-Side Security Shield
 const CURRENT_DATA_VERSION = 'v11_staff_management_and_5min_alerts';
 let portalData = null;
 let activeSession = null; // Production Auth Session: { role, id, name, desc }
+
+const PORTAL_SEC = {
+  failedAttempts: 0,
+  lockoutUntil: 0,
+  MAX_ATTEMPTS: 5,
+  LOCKOUT_MS: 30000,
+  escapeHTML(str) {
+    return String(str || '').replace(/[&<>"'`/]/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+      "'": '&#39;', '`': '&#96;', '/': '&#x2F;'
+    }[c]));
+  },
+  hasUnsafeInput(str) {
+    return /<\s*script|javascript:|vbscript:|on(?:error|load|click|mouseover)\s*=|document\.cookie/i.test(String(str || ''));
+  },
+  isSafeUrl(url) {
+    const clean = String(url || '').trim();
+    return /^https:\/\//i.test(clean) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i.test(clean);
+  }
+};
 
 let currentRole = 'student'; // 'student' | 'staff' | 'admin'
 let currentStudentId = 'SIM-101'; // Default student
@@ -563,10 +583,22 @@ function showLoginError(msg) {
 
 function handleLoginSubmit(event) {
   event.preventDefault();
+  const now = Date.now();
+  if (now < PORTAL_SEC.lockoutUntil) {
+    const secs = Math.ceil((PORTAL_SEC.lockoutUntil - now) / 1000);
+    showLoginError(`🛡️ Security Firewall: Too many failed login attempts. Try again in ${secs}s.`);
+    return;
+  }
+
   const idVal = (document.getElementById('login-id-input')?.value || '').trim();
   const passVal = (document.getElementById('login-pass-input')?.value || '').trim();
   const errBox = document.getElementById('login-error-msg');
   if (errBox) errBox.classList.add('hidden');
+
+  if (PORTAL_SEC.hasUnsafeInput(idVal) || PORTAL_SEC.hasUnsafeInput(passVal)) {
+    showLoginError("🛡️ Blocked by Security Firewall: Invalid characters detected.");
+    return;
+  }
 
   if (!idVal) {
     showLoginError("Please enter your User ID or phone number.");
@@ -575,6 +607,17 @@ function handleLoginSubmit(event) {
   if (!passVal) {
     showLoginError("Please enter your password.");
     return;
+  }
+
+  function recordFailedAttempt(message) {
+    PORTAL_SEC.failedAttempts++;
+    if (PORTAL_SEC.failedAttempts >= PORTAL_SEC.MAX_ATTEMPTS) {
+      PORTAL_SEC.lockoutUntil = Date.now() + PORTAL_SEC.LOCKOUT_MS;
+      PORTAL_SEC.failedAttempts = 0;
+      showLoginError(`🛡️ Brute-Force Protection Activated: Account login locked for 30 seconds.`);
+      return;
+    }
+    showLoginError(message);
   }
 
   if (currentLoginTab === 'student') {
@@ -587,16 +630,17 @@ function handleLoginSubmit(event) {
     );
 
     if (!found) {
-      showLoginError(`Student with ID or phone '${idVal}' was not found. Please click 'Forgot Password?' below for instant assistance.`);
+      recordFailedAttempt(`Student with ID or phone '${idVal}' was not found. Please click 'Forgot Password?' below for instant assistance.`);
       return;
     }
 
     const expectedPass = found.password || 'sim';
     if (passVal !== expectedPass) {
-      showLoginError(`Incorrect password for ${found.name}. If you forgot your password, please click 'Forgot Password?' below.`);
+      recordFailedAttempt(`Incorrect password for ${found.name}. If you forgot your password, please click 'Forgot Password?' below.`);
       return;
     }
 
+    PORTAL_SEC.failedAttempts = 0;
     currentStudentId = found.id;
     activeSession = {
       role: 'student',
@@ -621,15 +665,17 @@ function handleLoginSubmit(event) {
     ) : null;
 
     if (!found) {
-      showLoginError(`Faculty member with ID '${idVal}' was not found. Please verify your credentials.`);
+      recordFailedAttempt(`Faculty member with ID '${idVal}' was not found. Please verify your credentials.`);
       return;
     }
 
     const expectedPass = found.password || 'sim';
     if (passVal !== expectedPass) {
-      showLoginError(`Incorrect password for ${found.name}. If you forgot your password, please click 'Forgot Password?' below.`);
+      recordFailedAttempt(`Incorrect password for ${found.name}. If you forgot your password, please click 'Forgot Password?' below.`);
       return;
     }
+
+    PORTAL_SEC.failedAttempts = 0;
 
     currentStaffId = found.id;
     activeSession = {
@@ -650,9 +696,11 @@ function handleLoginSubmit(event) {
     const isAdminPass = (passVal === 'admin' || passVal === 'sim' || passVal === 'sim123' || passVal === 'eeyes2026');
 
     if (!isAdminUser || !isAdminPass) {
-      showLoginError("Invalid Administrator credentials. Default Admin ID: 'admin' and Password: 'sim'.");
+      recordFailedAttempt("Invalid Administrator credentials. Default Admin ID: 'admin' and Password: 'sim'.");
       return;
     }
+
+    PORTAL_SEC.failedAttempts = 0;
 
     activeSession = {
       role: 'admin',

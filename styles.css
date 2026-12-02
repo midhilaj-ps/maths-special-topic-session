@@ -435,6 +435,14 @@ input[type=range] {
 /* ==========================================================================
    BRANDED PRELOADER INTRO CURTAIN
    ========================================================================== */
+@keyframes introHardFailsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 #simmaths-branded-intro {
   position: fixed;
   inset: 0;
@@ -445,6 +453,7 @@ input[type=range] {
   justify-content: center;
   background: radial-gradient(circle at 50% 42%, #ecfdf5 0%, #f0fdf4 45%, #ffffff 100%);
   transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: introHardFailsafe 0.45s ease forwards 2.2s;
 }
 
 #simmaths-branded-intro.intro-exit {

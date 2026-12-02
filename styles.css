@@ -504,16 +504,19 @@ input[type=range] {
 }
 
 .intro-progress-fill {
-  animation: introBarFill 2.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: introBarFill 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* ==========================================================================
    INSTANT CURSOR-REACTIVE MAGNETIC CARDS & SPOTLIGHT GLARE
    ========================================================================== */
+.reactive-card, .story-card {
+  contain: layout style;
+}
+
 .reactive-card {
   position: relative;
   transform-style: preserve-3d;
-  will-change: transform;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
 }
 
@@ -606,6 +609,31 @@ button:active, a[class*="rounded"]:active {
 /* Multi-layer depth parallax acceleration */
 [data-parallax-speed] {
   will-change: transform;
+}
+
+/* Mobile & Low-Power GPU Compositor Optimization (prevents mobile lag & jank) */
+@media (max-width: 767px) {
+  .glass-card,
+  .blended-glass-card,
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .ninja-rig-glow {
+    filter: none !important;
+  }
+  [class*="blur-3xl"] {
+    filter: blur(24px) !important;
+    opacity: 0.45 !important;
+  }
+  .aura-breath,
+  .flowing-beam-pulse,
+  .slow-ken-burns {
+    animation: none !important;
+  }
+  [data-parallax-speed] {
+    will-change: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

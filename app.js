@@ -24,20 +24,36 @@ const SIMMATHS_WAF = {
   }
 };
 
+// Lightweight viewport + tab visibility helper so off-screen canvases pause automatically (prevents mobile & laptop lag)
+const SIMMATHS_IS_MOBILE = () => window.innerWidth < 768;
+
+function observeViewportActive(el, onStateChange) {
+  let inView = true;
+  const notify = () => onStateChange(inView && !document.hidden);
+
+  if (el && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === el) {
+          inView = entry.isIntersecting;
+          notify();
+        }
+      }
+    }, { rootMargin: '140px 0px' });
+    io.observe(el);
+  }
+
+  document.addEventListener('visibilitychange', notify);
+  notify();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initBrandedIntro();
   initLucideIcons();
   initScrollReveal();
   initPixelRevealContent();
   initCinematicFlow();
-  initMultiLayerDepthParallax();
   initTuttuSwordCinematicFX();
-  initLivingMathWaveCanvas();
-  initMathHeroCanvas();
-  initAiMathLab();
-  initInteractive3DObjects();
-  initCursorReactiveCards();
-  initMicroHoverClickFX();
   initTopicFilter();
   initBookingForm();
   initFaqAccordion();
@@ -45,6 +61,22 @@ document.addEventListener('DOMContentLoaded', () => {
   initCopyButtons();
   initFloatingCta();
   initLiveSlotCounter();
+  initMicroHoverClickFX();
+
+  // Yield heavy secondary canvas & parallax initialization briefly so initial page open stays instantaneous
+  const bootSecondary = () => {
+    initLivingMathWaveCanvas();
+    initMathHeroCanvas();
+    initAiMathLab();
+    initInteractive3DObjects();
+    initMultiLayerDepthParallax();
+    initCursorReactiveCards();
+  };
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(bootSecondary, { timeout: 120 });
+  } else {
+    setTimeout(bootSecondary, 35);
+  }
 });
 
 // Initialize Lucide icons if available
@@ -76,8 +108,12 @@ function initLivingMathWaveCanvas() {
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    W = canvas.width = rect.width || window.innerWidth;
-    H = canvas.height = rect.height || 240;
+    const dpr = Math.min(window.devicePixelRatio || 1, SIMMATHS_IS_MOBILE() ? 1.35 : 2);
+    W = rect.width || window.innerWidth;
+    H = rect.height || 240;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('resize', resize);
   resize();
@@ -114,8 +150,13 @@ function initLivingMathWaveCanvas() {
     { xRatio: 0.90, label: '45s ⚡', phase: 5.9, size: 5 }
   ];
 
+  let waveActive = true;
+  let waveRafId = 0;
+
   function render() {
-    requestAnimationFrame(render);
+    waveRafId = 0;
+    if (!waveActive) return;
+    waveRafId = requestAnimationFrame(render);
 
     time += 0.018;
 
@@ -188,13 +229,19 @@ function initLivingMathWaveCanvas() {
     }
   }
 
-  requestAnimationFrame(render);
+  observeViewportActive(document.getElementById('hero-living-math-section') || canvas, (active) => {
+    waveActive = active;
+    if (waveActive && !waveRafId) {
+      waveRafId = requestAnimationFrame(render);
+    }
+  });
 }
 
 // Function to draw fluid sine wave ribbon with full screen horizontal fade and zero hard edges
 function drawSineWaveLayer(ctx, W, H, opts) {
   const centerY = H / 2;
   const points = [];
+  const compact = SIMMATHS_IS_MOBILE();
 
   ctx.save();
   ctx.beginPath();
@@ -206,15 +253,16 @@ function drawSineWaveLayer(ctx, W, H, opts) {
   strokeGrad.addColorStop(0.96, `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, ${opts.alpha})`);
   strokeGrad.addColorStop(1, `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, 0)`);
 
-  if (opts.glow) {
-    ctx.shadowColor = `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, 0.5)`;
-    ctx.shadowBlur = 10;
+  if (opts.glow && !compact) {
+    ctx.shadowColor = `rgba(${opts.colorR}, ${opts.colorG}, ${opts.colorB}, 0.45)`;
+    ctx.shadowBlur = 8;
   }
 
   ctx.strokeStyle = strokeGrad;
   ctx.lineWidth = opts.lineWidth;
 
-  for (let x = 0; x <= W; x += 4) {
+  const stepX = compact ? 8 : 4;
+  for (let x = 0; x <= W; x += stepX) {
     // Distance from mouse for fluid ripple
     const distToMouse = Math.abs(x - opts.mouse.x);
     const mouseRipple = opts.mouse.hover ? Math.exp(-Math.pow(distToMouse / 140, 2)) * 18 * Math.sin(opts.phase * 2) : 0;
@@ -287,8 +335,10 @@ function drawFloatingWavePearls(ctx, wavePoints, pearls, t) {
     const py = Math.max(28, Math.min((ctx.canvas.height || 150) - 16, rawPy));
 
     ctx.save();
-    ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
-    ctx.shadowBlur = 8;
+    if (!SIMMATHS_IS_MOBILE()) {
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
+      ctx.shadowBlur = 8;
+    }
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#10b981';
     ctx.lineWidth = 1.8;
@@ -341,7 +391,8 @@ function initMathHeroCanvas() {
 
   const mathSymbols = ['∑', 'π', '√x', '∫', 'θ', 'e^{iπ}', 'dy/dx', 'x²', 'Δ', 'λ', '∞', 'sin θ', 'a²+b²=c²'];
   const particles = [];
-  const particleCount = Math.min(Math.floor((width * height) / 18000), 45);
+  const isCompactHero = SIMMATHS_IS_MOBILE();
+  const particleCount = Math.min(Math.floor((width * height) / (isCompactHero ? 28000 : 18000)), isCompactHero ? 14 : 38);
 
   const mouse = { x: null, y: null, radius: 140 };
 
@@ -416,9 +467,10 @@ function initMathHeroCanvas() {
       for (let b = a + 1; b < particles.length; b++) {
         const dx = particles[a].x - particles[b].x;
         const dy = particles[a].y - particles[b].y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
+        const distSq = dx * dx + dy * dy;
 
-        if (dist < 110) {
+        if (distSq < 12100) {
+          const dist = Math.sqrt(distSq);
           const alpha = (1 - dist / 110) * 0.22;
           ctx.strokeStyle = `rgba(34, 197, 94, ${alpha})`;
           ctx.lineWidth = 0.8;
@@ -433,8 +485,9 @@ function initMathHeroCanvas() {
       if (mouse.x !== null && mouse.y !== null) {
         const dx = mouse.x - particles[a].x;
         const dy = mouse.y - particles[a].y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 130) {
+        const distSq = dx * dx + dy * dy;
+        if (distSq < 16900) {
+          const dist = Math.sqrt(distSq);
           const alpha = (1 - dist / 130) * 0.4;
           ctx.strokeStyle = `rgba(74, 222, 128, ${alpha})`;
           ctx.lineWidth = 1.2;
@@ -447,17 +500,27 @@ function initMathHeroCanvas() {
     }
   }
 
+  let heroParticlesActive = true;
+  let heroParticlesRaf = 0;
+
   function animate() {
+    heroParticlesRaf = 0;
+    if (!heroParticlesActive) return;
     ctx.clearRect(0, 0, width, height);
     for (let i = 0; i < particles.length; i++) {
       particles[i].update();
       particles[i].draw();
     }
     connectParticles();
-    requestAnimationFrame(animate);
+    heroParticlesRaf = requestAnimationFrame(animate);
   }
 
-  animate();
+  observeViewportActive(document.getElementById('hero-section') || canvas, (active) => {
+    heroParticlesActive = active;
+    if (heroParticlesActive && !heroParticlesRaf) {
+      heroParticlesRaf = requestAnimationFrame(animate);
+    }
+  });
 }
 
 /* ==========================================================================
@@ -620,12 +683,17 @@ function initTrigLab() {
     ctx.arc(waveStartX, startWaveY, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    if (isAutoPlaying) {
+    if (isAutoPlaying && trigInView) {
       angleDeg = (angleDeg + 0.6) % 360;
       if (slider) slider.value = Math.round(angleDeg);
-      requestAnimationFrame(draw);
+      trigRafId = requestAnimationFrame(draw);
+    } else {
+      trigRafId = 0;
     }
   }
+
+  let trigInView = false;
+  let trigRafId = 0;
 
   slider.addEventListener('input', (e) => {
     isAutoPlaying = false;
@@ -638,11 +706,17 @@ function initTrigLab() {
     autoPlayBtn.addEventListener('click', () => {
       isAutoPlaying = !isAutoPlaying;
       autoPlayBtn.textContent = isAutoPlaying ? '⏸ Pause' : '▶ Auto Play';
-      if (isAutoPlaying) draw();
+      if (isAutoPlaying && trigInView && !trigRafId) draw();
     });
   }
 
   draw();
+  observeViewportActive(document.getElementById('lab-trig') || canvas, (active) => {
+    trigInView = active;
+    if (trigInView && isAutoPlaying && !trigRafId) {
+      trigRafId = requestAnimationFrame(draw);
+    }
+  });
 }
 
 // B. Algebra Quadratic Parabola Explorer
@@ -1349,20 +1423,42 @@ function initTuttuSwordCinematicFX() {
   const ctx = canvas.getContext('2d');
 
   let W = 0, H = 0, dpr = 2;
+  let stageBox = { left: 0, top: 0, width: 420, height: 320 };
 
   function resize() {
     const targetEl = heroSection || canvas;
     const rect = targetEl.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 2, 3); // Up to 3x 4K HiDPI clarity
+    dpr = Math.min(window.devicePixelRatio || 1, SIMMATHS_IS_MOBILE() ? 1.35 : 2); // Adaptive HiDPI clarity (prevents 3x mobile lag)
     W = rect.width || window.innerWidth || 1280;
     H = rect.height || 700;
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (stage && rect) {
+      const sRect = stage.getBoundingClientRect();
+      if (sRect.width > 0 && sRect.height > 0) {
+        stageBox = {
+          left: sRect.left - rect.left,
+          top: sRect.top - rect.top,
+          width: sRect.width,
+          height: sRect.height
+        };
+      }
+    } else {
+      stageBox = {
+        left: W >= 1024 ? W * 0.48 : 16,
+        top: W >= 1024 ? 40 : H * 0.45,
+        width: W >= 1024 ? W * 0.46 : W - 32,
+        height: W >= 1024 ? H * 0.72 : Math.max(220, H * 0.38)
+      };
+    }
   }
   window.addEventListener('resize', resize);
-  if (typeof ResizeObserver !== 'undefined' && heroSection) {
-    new ResizeObserver(resize).observe(heroSection);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(resize);
+    if (heroSection) ro.observe(heroSection);
+    if (stage) ro.observe(stage);
   }
   resize();
   setTimeout(resize, 150);
@@ -1596,8 +1692,10 @@ function initTuttuSwordCinematicFX() {
     grad.addColorStop(0.85, 'rgba(74, 222, 128, 0.96)');
     grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
 
-    ctx.shadowColor = 'rgba(16, 185, 129, 0.9)';
-    ctx.shadowBlur = 26;
+    if (!SIMMATHS_IS_MOBILE()) {
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.8)';
+      ctx.shadowBlur = 18;
+    }
     ctx.fillStyle = grad;
     ctx.fill();
 
@@ -1643,23 +1741,27 @@ function initTuttuSwordCinematicFX() {
   }
 
   function getEnemyCoords(enemy) {
-    const bobX = Math.sin(globalTime * 2.1 + enemy.phase) * 7;
-    const bobY = Math.cos(globalTime * 2.6 + enemy.phase) * 7;
+    const bobX = Math.sin(globalTime * 2.1 + enemy.phase) * (W < 640 ? 4.5 : 7);
+    const bobY = Math.cos(globalTime * 2.6 + enemy.phase) * (W < 640 ? 4.5 : 7);
     const isDesktop = W >= 1024;
     const desktopSpots = [
-      { nx: 0.58, ny: 0.27 },
-      { nx: 0.87, ny: 0.25 },
-      { nx: 0.72, ny: 0.55 }
+      { rx: 0.72, ry: 0.22 },
+      { rx: 0.90, ry: 0.46 },
+      { rx: 0.74, ry: 0.72 }
     ];
-    const mobileSpots = [
-      { nx: 0.58, ny: 0.62 },
-      { nx: 0.82, ny: 0.61 },
-      { nx: 0.68, ny: 0.75 }
+    const compactSpots = [
+      { rx: 0.74, ry: 0.22 },
+      { rx: 0.86, ry: 0.50 },
+      { rx: 0.68, ry: 0.76 }
     ];
-    const sp = (isDesktop ? desktopSpots : mobileSpots)[enemy.slotIdx % 3];
+    const sp = (isDesktop ? desktopSpots : compactSpots)[enemy.slotIdx % 3];
+    const rawX = stageBox.left + stageBox.width * sp.rx + bobX;
+    const rawY = stageBox.top + stageBox.height * sp.ry + bobY;
+    const minY = Math.max(46, stageBox.top + 28);
+    const maxY = Math.min(H - 90, stageBox.top + stageBox.height - 34);
     return {
-      x: Math.max(76, Math.min(W - 76, sp.nx * W + bobX)),
-      y: Math.max(58, Math.min(H - 135, sp.ny * H + bobY))
+      x: Math.max(Math.max(54, stageBox.left + 40), Math.min(W - 58, rawX)),
+      y: Math.max(minY, Math.min(Math.max(minY + 10, maxY), rawY))
     };
   }
 
@@ -1752,8 +1854,10 @@ function initTuttuSwordCinematicFX() {
 
       // Danger shadow glow behind enemy orb
       ctx.save();
-      ctx.shadowColor = pal.glow;
-      ctx.shadowBlur = 16;
+      if (!SIMMATHS_IS_MOBILE()) {
+        ctx.shadowColor = pal.glow;
+        ctx.shadowBlur = 14;
+      }
       drawQuestionMonsterHalf(r, pal, isTargeted);
       ctx.restore();
 
@@ -1765,8 +1869,10 @@ function initTuttuSwordCinematicFX() {
       const ph = 26;
       const by = r + 17;
 
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
-      ctx.shadowBlur = 10;
+      if (!SIMMATHS_IS_MOBILE()) {
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+        ctx.shadowBlur = 8;
+      }
       ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
       ctx.strokeStyle = pal.rim;
       ctx.lineWidth = 1.6;
@@ -1814,8 +1920,10 @@ function initTuttuSwordCinematicFX() {
       const pw = tw + 28;
       const ph = 32;
 
-      ctx.shadowColor = 'rgba(22, 163, 74, 0.42)';
-      ctx.shadowBlur = 16;
+      if (!SIMMATHS_IS_MOBILE()) {
+        ctx.shadowColor = 'rgba(22, 163, 74, 0.35)';
+        ctx.shadowBlur = 12;
+      }
       const bgGrad = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0);
       bgGrad.addColorStop(0, '#16a34a');
       bgGrad.addColorStop(1, '#10b981');
@@ -1839,15 +1947,19 @@ function initTuttuSwordCinematicFX() {
     if (!text || alpha <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = Math.min(1, alpha);
-    ctx.font = '800 12.5px "Outfit", sans-serif';
+    const compactFont = W < 640;
+    ctx.font = compactFont ? '800 11px "Outfit", sans-serif' : '800 12.5px "Outfit", sans-serif';
     const tw = ctx.measureText(text).width;
-    const pw = tw + 26;
-    const ph = 32;
-    const bx = Math.max(pw * 0.5 + 14, Math.min(W - pw * 0.5 - 14, anchorX));
-    const by = Math.max(26, Math.min(H - 60, anchorY));
+    const pw = tw + (compactFont ? 20 : 26);
+    const ph = compactFont ? 28 : 32;
+    const bx = Math.max(pw * 0.5 + 10, Math.min(W - pw * 0.5 - 10, anchorX));
+    const minBubbleY = Math.max(24, stageBox.top + 14);
+    const by = Math.max(minBubbleY, Math.min(H - 60, anchorY));
 
-    ctx.shadowColor = 'rgba(6, 78, 59, 0.18)';
-    ctx.shadowBlur = 14;
+    if (!SIMMATHS_IS_MOBILE()) {
+      ctx.shadowColor = 'rgba(6, 78, 59, 0.16)';
+      ctx.shadowBlur = 10;
+    }
     ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
     ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
     ctx.lineWidth = 1.8;
@@ -2022,8 +2134,10 @@ function initTuttuSwordCinematicFX() {
     ctx.strokeStyle = grad;
     ctx.lineWidth = half === 'front' ? 4.2 : 2.6;
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(34, 197, 94, 0.65)';
-    ctx.shadowBlur = half === 'front' ? 14 : 6;
+    if (!SIMMATHS_IS_MOBILE()) {
+      ctx.shadowColor = 'rgba(34, 197, 94, 0.55)';
+      ctx.shadowBlur = half === 'front' ? 12 : 5;
+    }
     ctx.stroke();
     ctx.restore();
   }
@@ -2044,8 +2158,13 @@ function initTuttuSwordCinematicFX() {
   };
   let flipStartAngle = 0;
 
+  let tuttuHeroActive = true;
+  let tuttuHeroRaf = 0;
+
   function frame() {
-    requestAnimationFrame(frame);
+    tuttuHeroRaf = 0;
+    if (!tuttuHeroActive) return;
+    tuttuHeroRaf = requestAnimationFrame(frame);
     const dt = 0.0167;
     globalTime += dt;
     blinkTimer += dt;
@@ -2053,22 +2172,24 @@ function initTuttuSwordCinematicFX() {
     ctx.clearRect(0, 0, W, H);
 
     const isDesktop = W >= 1024;
-    // Full-Hero Roaming Proportions (no square box trap!)
+    // Dynamic Arena-Locked Proportions (Seamless alignment across Mobile, Tablet & Laptop!)
     const baseSpriteSize = isDesktop
-      ? Math.min(405, Math.max(300, H * 0.54))
-      : Math.min(330, Math.max(220, W * 0.72));
-    const anchorX = isDesktop ? W * 0.66 : W * 0.50;
-    const anchorY = isDesktop ? H * 0.38 : H * 0.60;
+      ? Math.min(395, Math.max(275, stageBox.height * 0.72))
+      : Math.min(245, Math.max(168, Math.min(stageBox.width * 0.54, stageBox.height * 0.80)));
+    const anchorX = isDesktop
+      ? stageBox.left + stageBox.width * 0.42
+      : stageBox.left + stageBox.width * 0.36;
+    const anchorY = stageBox.top + stageBox.height * 0.50;
     const baseOffsetX = anchorX - baseSpriteSize * 0.52;
     const baseOffsetY = anchorY - baseSpriteSize * 0.52;
 
-    // Safe full-screen roaming extents so crown/boots never clip at top/bottom hero borders!
-    const roamLeftX = -(anchorX - baseSpriteSize * 0.36);   // Enters from left behind headline text!
-    const roamRightX = (W - baseSpriteSize * 0.36) - anchorX;
-    const roamUpY = -(anchorY - baseSpriteSize * 0.44);
-    const roamDownY = (H - 155 - baseSpriteSize * 0.42) - anchorY;
-    const focalDist = Math.max(600, Math.min(W, H) * 1.45);
-    const strikeReach = baseSpriteSize * 0.34;
+    // Safe full-screen roaming extents tied cleanly to Hero Arena stage bounds
+    const roamLeftX = -(anchorX - baseSpriteSize * 0.36);   // Enters Left -> Right smoothly!
+    const roamRightX = Math.min(W - baseSpriteSize * 0.32, stageBox.left + stageBox.width - baseSpriteSize * 0.25) - anchorX;
+    const roamUpY = Math.max(baseSpriteSize * 0.38, stageBox.top + baseSpriteSize * 0.32) - anchorY;
+    const roamDownY = Math.min(H - 110 - baseSpriteSize * 0.35, stageBox.top + stageBox.height - baseSpriteSize * 0.28) - anchorY;
+    const focalDist = Math.max(540, Math.min(W, H) * 1.45);
+    const strikeReach = baseSpriteSize * 0.32;
 
     function getStrikePos(idx) {
       const en = waveEnemies[idx];
@@ -2527,8 +2648,10 @@ function initTuttuSwordCinematicFX() {
       }
       ctx.save();
       ctx.globalAlpha = s.alpha;
-      ctx.shadowColor = s.color;
-      ctx.shadowBlur = 10;
+      if (!SIMMATHS_IS_MOBILE()) {
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = 8;
+      }
       ctx.fillStyle = s.color;
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
@@ -2537,7 +2660,12 @@ function initTuttuSwordCinematicFX() {
     }
   }
 
-  requestAnimationFrame(frame);
+  observeViewportActive(heroSection || canvas, (active) => {
+    tuttuHeroActive = active;
+    if (tuttuHeroActive && !tuttuHeroRaf) {
+      tuttuHeroRaf = requestAnimationFrame(frame);
+    }
+  });
 }
 
 // Cinematic Flowing Scroll Progress & Story Step Sequencer
@@ -2686,7 +2814,7 @@ function initBrandedIntro() {
   if (skipBtn) skipBtn.addEventListener('click', dismissIntro);
   curtain.addEventListener('click', dismissIntro);
 
-  setTimeout(dismissIntro, 3000);
+  setTimeout(dismissIntro, 920);
 }
 
 /* ============================================================================
@@ -2806,7 +2934,7 @@ function initInteractive3DObjects() {
   let lastScrollY = window.scrollY || 0;
 
   const resizeCanvas = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, SIMMATHS_IS_MOBILE() ? 1.5 : 2);
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(240, Math.round(rect.width));
     const h = Math.max(200, Math.round(rect.height));
@@ -2882,7 +3010,12 @@ function initInteractive3DObjects() {
     velX += Math.max(-0.04, Math.min(0.04, delta * 0.00035));
   }, { passive: true });
 
+  let solidActive = false;
+  let solidRafId = 0;
+
   const renderLoop = () => {
+    solidRafId = 0;
+    if (!solidActive) return;
     const rect = canvas.getBoundingClientRect();
     const w = rect.width || 320;
     const h = rect.height || 260;
@@ -2967,10 +3100,15 @@ function initInteractive3DObjects() {
       ctx.fill();
     });
 
-    requestAnimationFrame(renderLoop);
+    solidRafId = requestAnimationFrame(renderLoop);
   };
 
-  requestAnimationFrame(renderLoop);
+  observeViewportActive(document.getElementById('interactive-3d-solids') || canvas, (active) => {
+    solidActive = active;
+    if (solidActive && !solidRafId) {
+      solidRafId = requestAnimationFrame(renderLoop);
+    }
+  });
 }
 
 /* ============================================================================
@@ -3058,24 +3196,29 @@ function initMultiLayerDepthParallax() {
   let mouseNormY = 0;
   let smoothMouseX = 0;
   let smoothMouseY = 0;
+  let rafId = 0;
+  let needsMouseEase = false;
 
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    mouseNormX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-    mouseNormY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-  }, { passive: true });
-
-  const updateParallax = () => {
-    smoothMouseX += (mouseNormX - smoothMouseX) * 0.08;
-    smoothMouseY += (mouseNormY - smoothMouseY) * 0.08;
-
-    const vh = window.innerHeight || 800;
+  const applyParallaxFrame = () => {
+    rafId = 0;
     const isDesktop = window.innerWidth >= 768;
+    const vh = window.innerHeight || 800;
+
+    if (isDesktop) {
+      const dx = mouseNormX - smoothMouseX;
+      const dy = mouseNormY - smoothMouseY;
+      smoothMouseX += dx * 0.14;
+      smoothMouseY += dy * 0.14;
+      needsMouseEase = Math.abs(dx) > 0.005 || Math.abs(dy) > 0.005;
+    } else {
+      needsMouseEase = false;
+    }
 
     layers.forEach((el) => {
       const speed = parseFloat(el.getAttribute('data-parallax-speed')) || 0;
       const mouseDepth = parseFloat(el.getAttribute('data-parallax-mouse')) || 0;
       const rect = el.getBoundingClientRect();
+      if (rect.bottom < -160 || rect.top > vh + 160) return;
       const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
 
       const shiftY = Math.max(-44, Math.min(44, centerOffset * speed * -0.18));
@@ -3085,8 +3228,24 @@ function initMultiLayerDepthParallax() {
       el.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${(shiftY + mouseY).toFixed(1)}px, 0)`;
     });
 
-    requestAnimationFrame(updateParallax);
+    if (needsMouseEase && !document.hidden) {
+      rafId = requestAnimationFrame(applyParallaxFrame);
+    }
   };
 
-  requestAnimationFrame(updateParallax);
+  const scheduleParallax = () => {
+    if (!rafId && !document.hidden) {
+      rafId = requestAnimationFrame(applyParallaxFrame);
+    }
+  };
+
+  window.addEventListener('scroll', scheduleParallax, { passive: true });
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || window.innerWidth < 768) return;
+    mouseNormX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+    mouseNormY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    scheduleParallax();
+  }, { passive: true });
+
+  scheduleParallax();
 }

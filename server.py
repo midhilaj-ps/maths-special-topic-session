@@ -15,7 +15,10 @@ import time
 import threading
 import urllib.parse
 from collections import defaultdict, deque
-from datetime import datetime, timedelta
+from datetime import datetime
+
+from api.db import SimmathsDatabase
+from api.router import ApiRouter
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE_DIR)
@@ -23,7 +26,7 @@ os.chdir(BASE_DIR)
 PORT = 8080
 DATA_FILE = os.path.join(BASE_DIR, "portal-data.json")
 AUDIT_LOG_FILE = os.path.join(BASE_DIR, "security-audit.log")
-MAX_POST_BYTES = 1024 * 1024  # 1 MB ceiling against payload flood
+MAX_POST_BYTES = 2 * 1024 * 1024  # 2 MB ceiling against payload flood
 
 # Internal backend/config files that must never be downloadable over HTTP
 BLOCKED_FILES = {
@@ -31,9 +34,18 @@ BLOCKED_FILES = {
     "render.yaml",
     "google-apps-script-backend.js",
     "security-audit.log",
+    "simmaths.db",
+    "simmaths.db-journal",
+    "simmaths.db-wal",
+    "db.py",
+    "router.py",
+    "__init__.py",
     ".env",
     ".htaccess",
 }
+
+DB = SimmathsDatabase(BASE_DIR)
+API_ROUTER = ApiRouter(DB)
 
 ALLOWED_ORIGINS = {
     "http://localhost:8080",
@@ -110,7 +122,8 @@ def inspect_request_waf(raw_path, body_text=""):
     clean_path = decoded_path.split("?", 1)[0].lstrip("/")
     base_name = os.path.basename(clean_path).lower()
 
-    if base_name in BLOCKED_FILES or clean_path.startswith(".") or base_name.endswith(".bak"):
+    is_sensitive_api_file = clean_path.startswith("api/") and (clean_path.endswith((".py", ".pyc", ".db")) or clean_path in ("api", "api/"))
+    if base_name in BLOCKED_FILES or clean_path.startswith(".") or is_sensitive_api_file or base_name.endswith((".bak", ".db", ".pyc")):
         return "SENSITIVE_FILE_BLOCK"
 
     combined = f"{decoded_path} {body_text}"
@@ -120,60 +133,10 @@ def inspect_request_waf(raw_path, body_text=""):
 
     return None
 
-def load_data():
-    if os.path.exists(DATA_FILE):
-        try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception as e:
-            print(f"[ERROR] Could not load {DATA_FILE}: {e}")
-    return None
-
-def save_data(data):
-    try:
-        with open(DATA_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-    except Exception as e:
-        print(f"[ERROR] Could not save {DATA_FILE}: {e}")
-
 def run_15min_dispatcher_job():
-    data = load_data()
-    if not data:
-        return
-
-    now = datetime.now()
-    now_str = now.strftime("%Y-%m-%d")
-    time_str = now.strftime("Today @ %I:%M %p")
-    updated = False
-
-    for st in data.get("students", []):
-        valid_until_str = st.get("validUntil")
-        if valid_until_str:
-            try:
-                valid_date = datetime.strptime(valid_until_str, "%Y-%m-%d")
-                if valid_date.date() < now.date() and st.get("status") != "SUSPENDED":
-                    st["status"] = "SUSPENDED"
-                    updated = True
-                    if "dispatchLogs" not in data:
-                        data["dispatchLogs"] = []
-                    data["dispatchLogs"].insert(0, {
-                        "id": f"LOG-AUTO-{int(time.time())}",
-                        "timestamp": time_str,
-                        "batchId": st.get("batchId"),
-                        "studentName": st.get("name"),
-                        "studentId": st.get("id"),
-                        "type": "ACCESS_RESTRICTED",
-                        "channel": "SYSTEM_CRON",
-                        "meetUrl": "BLOCKED",
-                        "details": f"Monthly tuition fee expired on {valid_until_str}. Student access suspended from live sessions.",
-                        "status": "WARNING"
-                    })
-                    print(f"[SUSPENSION] Student {st.get('name')} ({st.get('id')}) suspended due to expired fee.")
-            except Exception as e:
-                pass
-
-    if updated:
-        save_data(data)
+    updated_count = DB.run_15min_dispatcher_job()
+    if updated_count:
+        print(f"[SUSPENSION] Updated {updated_count} expired student access records.")
 
 def background_cron_loop():
     print("[CRON] SIMMATHS 15-Minute Link Scanner & Fee Watchdog started.")
@@ -239,9 +202,15 @@ class SimmathsRequestHandler(http.server.SimpleHTTPRequestHandler):
             "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.tailwindcss.com https://unpkg.com; "
             "form-action 'self' https://wa.me; base-uri 'self'; object-src 'none'; frame-ancestors 'none';"
         )
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
+        raw_path = getattr(self, "path", "") or ""
+        req_path = raw_path.split("?", 1)[0].lower()
+        is_immutable_asset = (req_path.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff2", ".css", ".js")) and "?" in raw_path) or req_path.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff2"))
+        if is_immutable_asset and not req_path.startswith("/api/"):
+            self.send_header("Cache-Control", "public, max-age=86400")
+        else:
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
         super().end_headers()
 
     def do_HEAD(self):
@@ -253,39 +222,23 @@ class SimmathsRequestHandler(http.server.SimpleHTTPRequestHandler):
         if not self._waf_check(is_api=False):
             return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, HEAD, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, HEAD, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Portal-Token")
         self.end_headers()
 
     def do_GET(self):
-        is_api = self.path.startswith("/api/")
+        clean_path = urllib.parse.unquote((self.path or "").split("?", 1)[0])
+        is_api = clean_path.startswith("/api/")
         if not self._waf_check(is_api=is_api):
             return
-        if self.path == "/api/status":
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            data = load_data() or {}
-            response_payload = {
-                "serverTime": datetime.now().isoformat(),
-                "service": "SIMMATHS Google Meet Dispatcher Engine",
-                "activeBatches": len(data.get("batches", [])),
-                "totalStudents": len(data.get("students", [])),
-                "status": "ONLINE",
-                "firewall": "ACTIVE"
-            }
-            self.wfile.write(json.dumps(response_payload).encode("utf-8"))
-            return
-        elif self.path == "/api/data":
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            data = load_data() or {}
-            self.wfile.write(json.dumps(data).encode("utf-8"))
+        if clean_path in ("/portal", "/portal/"):
+            self.path = "/portal.html"
+        if is_api and API_ROUTER.handle_get(self, clean_path):
             return
         super().do_GET()
 
     def do_POST(self):
+        clean_path = urllib.parse.unquote((self.path or "").split("?", 1)[0])
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -293,22 +246,34 @@ class SimmathsRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         if length > MAX_POST_BYTES:
             log_security_event(self._client_ip(), "OVERSIZE_PAYLOAD", self.path)
-            self._send_waf_error(413, "Payload exceeds 1 MB firewall limit.")
+            self._send_waf_error(413, "Payload exceeds 2 MB firewall limit.")
             return
         raw_body = self.rfile.read(length).decode("utf-8", errors="ignore") if length > 0 else ""
         if not self._waf_check(is_api=True, body_text=raw_body):
             return
-        if self.path == "/api/trigger-dispatcher":
-            run_15min_dispatcher_job()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "message": "15-minute dispatch scan completed."}).encode("utf-8"))
+        if API_ROUTER.handle_post(self, clean_path, raw_body):
             return
         self._send_waf_error(405, "POST not allowed on this endpoint.")
 
     def do_PUT(self):
-        self._send_waf_error(405, "Method disabled by SIMMATHS Firewall.")
+        clean_path = urllib.parse.unquote((self.path or "").split("?", 1)[0])
+        if not clean_path.startswith("/api/"):
+            self._send_waf_error(405, "Method disabled by SIMMATHS Firewall.")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_waf_error(400, "Invalid Content-Length.")
+            return
+        if length > MAX_POST_BYTES:
+            self._send_waf_error(413, "Payload exceeds 2 MB firewall limit.")
+            return
+        raw_body = self.rfile.read(length).decode("utf-8", errors="ignore") if length > 0 else ""
+        if not self._waf_check(is_api=True, body_text=raw_body):
+            return
+        if API_ROUTER.handle_put(self, clean_path, raw_body):
+            return
+        self._send_waf_error(405, "PUT not allowed on this endpoint.")
 
     def do_DELETE(self):
         self._send_waf_error(405, "Method disabled by SIMMATHS Firewall.")

@@ -39,38 +39,48 @@ function initLucideIcons() {
    100% Full-Viewport-Width (Edge-to-Edge) & Seamless Background Blend
    ========================================================================== */
 
-// Smooth Video-Style Scroll Reveal for Cards
+// Smooth Video-Style Scroll Reveal for Cards (guarantees cards never remain stuck invisible on fast scroll or link jumps)
 function initScrollReveal() {
-  const revealEls = document.querySelectorAll('.reveal-card');
+  const revealEls = Array.from(document.querySelectorAll('.reveal-card'));
   if (!revealEls.length) return;
 
-  if (!('IntersectionObserver' in window)) {
-    revealEls.forEach(el => el.classList.add('is-visible'));
-    return;
-  }
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry, idx) => {
-      if (entry.isIntersecting) {
-        setTimeout(() => {
-          entry.target.classList.add('is-visible');
-        }, (idx % 4) * 70);
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-
-  revealEls.forEach(el => observer.observe(el));
-
-  // Safety fallback in case any section doesn't trigger intersection
-  setTimeout(() => {
-    revealEls.forEach(el => {
+  const revealVisibleOrPassed = () => {
+    const cutoff = (window.innerHeight || 800) * 1.45;
+    revealEls.forEach((el) => {
+      if (el.classList.contains('is-visible')) return;
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 1.4) {
+      if (rect.top < cutoff) {
         el.classList.add('is-visible');
       }
     });
-  }, 600);
+  };
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, idx) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => {
+            entry.target.classList.add('is-visible');
+          }, (idx % 4) * 55);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.01, rootMargin: '200px 0px 200px 0px' });
+
+    revealEls.forEach((el) => observer.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add('is-visible'));
+  }
+
+  window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(revealVisibleOrPassed, 60));
+  revealVisibleOrPassed();
+
+  // Hard fallback: guarantee every section becomes visible even after fast scroll / jump
+  setTimeout(revealVisibleOrPassed, 450);
+  setTimeout(() => {
+    revealEls.forEach((el) => el.classList.add('is-visible'));
+  }, 1600);
 }
 
 function initCursorReactiveCards() {
@@ -146,7 +156,18 @@ function initPixelRevealContent() {
     setTimeout(() => {
       const g = el.querySelector('.pixel-reveal-grid');
       if (g && g.parentNode) g.parentNode.removeChild(g);
-    }, 950);
+    }, 850);
+  };
+
+  const revealVisiblePixels = () => {
+    const cutoff = (window.innerHeight || 800) * 1.4;
+    hosts.forEach((h) => {
+      if (h.dataset.pixelDone) return;
+      const rect = h.getBoundingClientRect();
+      if (rect.top < cutoff) {
+        revealHost(h);
+      }
+    });
   };
 
   if ('IntersectionObserver' in window) {
@@ -157,12 +178,19 @@ function initPixelRevealContent() {
           obs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.01, rootMargin: '180px 0px 180px 0px' });
 
     hosts.forEach((h) => obs.observe(h));
   } else {
     hosts.forEach(revealHost);
   }
+
+  window.addEventListener('scroll', revealVisiblePixels, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(revealVisiblePixels, 60));
+  revealVisiblePixels();
+  setTimeout(() => {
+    hosts.forEach(revealHost);
+  }, 1900);
 }
 
 /* ============================================================================

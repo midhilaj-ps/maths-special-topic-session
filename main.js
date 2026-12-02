@@ -30,7 +30,7 @@ import {
 
 window.toggleMobileNavMenu = toggleMobileNavMenu;
 
-document.addEventListener('DOMContentLoaded', () => {
+function bootstrapSimmathsSite() {
   initBrandedIntro();
   initLucideIcons();
   initScrollReveal();
@@ -60,4 +60,10 @@ document.addEventListener('DOMContentLoaded', () => {
   } else {
     setTimeout(bootSecondary, 35);
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrapSimmathsSite);
+} else {
+  bootstrapSimmathsSite();
+}

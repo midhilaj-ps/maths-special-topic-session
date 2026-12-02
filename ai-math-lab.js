@@ -10,6 +10,10 @@ function initAiMathLab() {
 
   if (!labTabs.length) return;
 
+  const redrawTrig = initTrigLab();
+  const redrawAlgebra = initAlgebraLab();
+  initVedicLab();
+
   labTabs.forEach(tab => {
     tab.addEventListener('click', () => {
       const target = tab.getAttribute('data-tab');
@@ -27,12 +31,14 @@ function initAiMathLab() {
           panel.classList.add('hidden');
         }
       });
+
+      // Redraw newly revealed canvas immediately after layout (fixes 0x0 blank Algebra/Trig tab canvas!)
+      requestAnimationFrame(() => {
+        if (target === 'algebra' && typeof redrawAlgebra === 'function') redrawAlgebra();
+        if (target === 'trig' && typeof redrawTrig === 'function') redrawTrig();
+      });
     });
   });
-
-  initTrigLab();
-  initAlgebraLab();
-  initVedicLab();
 }
 
 // A. Trigonometry Unit Circle & Wave Visualizer
@@ -195,6 +201,7 @@ function initTrigLab() {
       trigRafId = requestAnimationFrame(draw);
     }
   });
+  return draw;
 }
 
 // B. Algebra Quadratic Parabola Explorer
@@ -299,8 +306,13 @@ function initAlgebraLab() {
   sliderA.addEventListener('input', renderParabola);
   sliderB.addEventListener('input', renderParabola);
   sliderC.addEventListener('input', renderParabola);
+  window.addEventListener('resize', renderParabola);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(renderParabola).observe(canvas);
+  }
 
   renderParabola();
+  return renderParabola;
 }
 
 // C. Vedic Speed Maths Mental Calculator

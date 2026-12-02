@@ -25,13 +25,19 @@ const SIMMATHS_WAF = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  initBrandedIntro();
   initLucideIcons();
   initScrollReveal();
+  initPixelRevealContent();
   initCinematicFlow();
+  initMultiLayerDepthParallax();
   initTuttuSwordCinematicFX();
   initLivingMathWaveCanvas();
   initMathHeroCanvas();
   initAiMathLab();
+  initInteractive3DObjects();
+  initCursorReactiveCards();
+  initMicroHoverClickFX();
   initTopicFilter();
   initBookingForm();
   initFaqAccordion();
@@ -2657,4 +2663,430 @@ function toggleMobileNavMenu() {
     drawer.classList.toggle('hidden');
     if (window.lucide) lucide.createIcons();
   }
+}
+
+/* ============================================================================
+   1. BRANDED PRELOADER INTRO CURTAIN
+   ============================================================================ */
+function initBrandedIntro() {
+  const curtain = document.getElementById('simmaths-branded-intro');
+  if (!curtain) return;
+
+  let dismissed = false;
+  const dismissIntro = () => {
+    if (dismissed) return;
+    dismissed = true;
+    curtain.classList.add('intro-exit');
+    setTimeout(() => {
+      if (curtain.parentNode) curtain.parentNode.removeChild(curtain);
+    }, 620);
+  };
+
+  const skipBtn = document.getElementById('intro-skip-btn');
+  if (skipBtn) skipBtn.addEventListener('click', dismissIntro);
+  curtain.addEventListener('click', dismissIntro);
+
+  setTimeout(dismissIntro, 3000);
+}
+
+/* ============================================================================
+   2. INSTANT CURSOR-REACTIVE CARDS (SPOTLIGHT GLARE + 3D MICRO-TILT)
+   ============================================================================ */
+function initCursorReactiveCards() {
+  const cards = document.querySelectorAll('.reactive-card, .story-card, .glass-card, .topic-card, .blended-glass-card');
+  if (!cards.length) return;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  cards.forEach((card) => {
+    card.classList.add('reactive-card');
+
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      card.classList.add('card-hovered');
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty('--mx', `${x.toFixed(1)}px`);
+      card.style.setProperty('--my', `${y.toFixed(1)}px`);
+
+      if (!reducedMotion) {
+        const nx = (x / rect.width - 0.5) * 2;
+        const ny = (y / rect.height - 0.5) * 2;
+        const rotY = Math.max(-5, Math.min(5, nx * 4.5));
+        const rotX = Math.max(-5, Math.min(5, -ny * 4.5));
+        card.style.transform = `perspective(950px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-4px)`;
+      }
+    });
+
+    card.addEventListener('pointerleave', () => {
+      card.classList.remove('card-hovered');
+      card.style.transform = '';
+    });
+  });
+}
+
+/* ============================================================================
+   3. INTERACTIVE 3D POLYHEDRA CANVAS (SCROLL & DRAG 360°)
+   ============================================================================ */
+function initInteractive3DObjects() {
+  const canvas = document.getElementById('interactive-3d-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const SOLIDS = {
+    icosahedron: {
+      meta: 'V: 12 • E: 30 • F: 20',
+      verts: [
+        [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
+        [0, -1, phi], [0, 1, phi], [0, -1, -phi], [0, 1, -phi],
+        [phi, 0, -1], [phi, 0, 1], [-phi, 0, -1], [-phi, 0, 1]
+      ].map(([x, y, z]) => {
+        const l = Math.hypot(x, y, z);
+        return [x / l, y / l, z / l];
+      }),
+      faces: [
+        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+      ]
+    },
+    cube: {
+      meta: 'V: 8 • E: 12 • F: 6',
+      verts: [
+        [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+        [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
+      ].map(([x, y, z]) => [x * 0.62, y * 0.62, z * 0.62]),
+      faces: [
+        [0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4],
+        [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]
+      ]
+    },
+    octahedron: {
+      meta: 'V: 6 • E: 12 • F: 8',
+      verts: [
+        [0, 1.05, 0], [0, -1.05, 0], [1.05, 0, 0],
+        [-1.05, 0, 0], [0, 0, 1.05], [0, 0, -1.05]
+      ],
+      faces: [
+        [0, 2, 4], [0, 4, 3], [0, 3, 5], [0, 5, 2],
+        [1, 4, 2], [1, 3, 4], [1, 5, 3], [1, 2, 5]
+      ]
+    },
+    pyramid: {
+      meta: 'V: 4 • E: 6 • F: 4',
+      verts: [
+        [0, 1.05, 0],
+        [-0.95, -0.62, 0.55],
+        [0.95, -0.62, 0.55],
+        [0, -0.62, -1.05]
+      ],
+      faces: [
+        [0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]
+      ]
+    }
+  };
+
+  let currentKey = 'icosahedron';
+  let rotX = 0.42;
+  let rotY = 0.65;
+  let velX = 0.0025;
+  let velY = 0.008;
+  let dragging = false;
+  let lastPx = 0;
+  let lastPy = 0;
+  let lastScrollY = window.scrollY || 0;
+
+  const resizeCanvas = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  // Selector Pills
+  const readout = document.getElementById('solid-readout');
+  const shapeBtns = document.querySelectorAll('.solid-shape-btn[data-solid]');
+  shapeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-solid');
+      if (!SOLIDS[key]) return;
+      currentKey = key;
+      velY += 0.06;
+      velX += 0.02;
+
+      shapeBtns.forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'solid-shape-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white shadow-sm'
+          : 'solid-shape-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100';
+      });
+      if (readout) {
+        readout.innerHTML = `<span>${SOLIDS[key].meta}</span><span class="text-slate-400">|</span><span class="text-slate-500">Euler V - E + F = 2</span>`;
+      }
+    });
+  });
+
+  // Pointer 360° Drag Controls
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastPx;
+    const dy = e.clientY - lastPy;
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    velY = dx * 0.014;
+    velX = dy * 0.014;
+    rotY += velY;
+    rotX += velX;
+  });
+
+  const endDrag = (e) => {
+    dragging = false;
+    if (e && canvas.releasePointerCapture) {
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // Page Scroll Reactivity
+  window.addEventListener('scroll', () => {
+    const sy = window.scrollY || 0;
+    const delta = sy - lastScrollY;
+    lastScrollY = sy;
+    velY += Math.max(-0.08, Math.min(0.08, delta * 0.0009));
+    velX += Math.max(-0.04, Math.min(0.04, delta * 0.00035));
+  }, { passive: true });
+
+  const renderLoop = () => {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || 320;
+    const h = rect.height || 260;
+
+    if (!dragging) {
+      rotY += velY;
+      rotX += velX;
+      velY = velY * 0.94 + 0.0055 * 0.06;
+      velX = velX * 0.94 + 0.0018 * 0.06;
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle soft ambient radial aura under solid
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const radius = Math.min(w, h) * 0.34;
+
+    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius * 1.45);
+    glow.addColorStop(0, 'rgba(74, 222, 128, 0.22)');
+    glow.addColorStop(0.6, 'rgba(16, 185, 129, 0.06)');
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    const solid = SOLIDS[currentKey];
+    const cosY = Math.cos(rotY);
+    const sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX);
+    const sinX = Math.sin(rotX);
+
+    const projected = solid.verts.map(([vx, vy, vz]) => {
+      const x1 = vx * cosY - vz * sinY;
+      const z1 = vx * sinY + vz * cosY;
+      const y2 = vy * cosX - z1 * sinX;
+      const z2 = vy * sinX + z1 * cosX;
+      const perspective = 3.2 / (3.2 - z2);
+      return {
+        x: cx + x1 * radius * perspective,
+        y: cy + y2 * radius * perspective,
+        z: z2
+      };
+    });
+
+    // Painter depth sort faces back-to-front
+    const sortedFaces = solid.faces.map((idxs, faceIdx) => {
+      const avgZ = idxs.reduce((sum, idx) => sum + projected[idx].z, 0) / idxs.length;
+      return { idxs, avgZ, faceIdx };
+    }).sort((a, b) => a.avgZ - b.avgZ);
+
+    sortedFaces.forEach(({ idxs, avgZ, faceIdx }) => {
+      const shade = Math.max(0.14, Math.min(0.82, (avgZ + 1.1) * 0.38));
+      const hueShift = faceIdx % 2 === 0;
+      ctx.beginPath();
+      idxs.forEach((idx, i) => {
+        const pt = projected[idx];
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+
+      ctx.fillStyle = hueShift
+        ? `rgba(16, 185, 129, ${(0.12 + shade * 0.38).toFixed(2)})`
+        : `rgba(74, 222, 128, ${(0.10 + shade * 0.32).toFixed(2)})`;
+      ctx.fill();
+
+      ctx.lineWidth = avgZ > 0 ? 1.8 : 1.05;
+      ctx.strokeStyle = avgZ > 0
+        ? 'rgba(5, 150, 105, 0.88)'
+        : 'rgba(16, 185, 129, 0.35)';
+      ctx.stroke();
+    });
+
+    // Vertex nodes for futuristic geometric sharpness
+    projected.forEach((pt) => {
+      if (pt.z < -0.5) return;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.z > 0.2 ? 3.2 : 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = pt.z > 0.2 ? '#059669' : 'rgba(16, 185, 129, 0.65)';
+      ctx.fill();
+    });
+
+    requestAnimationFrame(renderLoop);
+  };
+
+  requestAnimationFrame(renderLoop);
+}
+
+/* ============================================================================
+   4. CONTENT ARRIVES WITH A PIXEL MOSAIC REVEAL
+   ============================================================================ */
+function initPixelRevealContent() {
+  const hosts = document.querySelectorAll('[data-pixel-reveal="true"]');
+  if (!hosts.length) return;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) return;
+
+  hosts.forEach((host) => {
+    host.classList.add('pixel-reveal-host');
+    const grid = document.createElement('div');
+    grid.className = 'pixel-reveal-grid';
+    grid.setAttribute('aria-hidden', 'true');
+
+    // 8 cols x 5 rows = 40 tiles with staggered reveal
+    for (let i = 0; i < 40; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'pixel-reveal-cell';
+      const delay = ((i * 37) % 13) * 28 + Math.floor(i / 8) * 32;
+      cell.style.transitionDelay = `${delay}ms`;
+      grid.appendChild(cell);
+    }
+    host.appendChild(grid);
+  });
+
+  const revealHost = (el) => {
+    if (el.dataset.pixelDone) return;
+    el.dataset.pixelDone = '1';
+    el.classList.add('pixel-revealed');
+    setTimeout(() => {
+      const g = el.querySelector('.pixel-reveal-grid');
+      if (g && g.parentNode) g.parentNode.removeChild(g);
+    }, 950);
+  };
+
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          revealHost(entry.target);
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    hosts.forEach((h) => obs.observe(h));
+  } else {
+    hosts.forEach(revealHost);
+  }
+}
+
+/* ============================================================================
+   5. SMALL RESPONSE TO EVERY HOVER & CLICK (RIPPLE BURST + TACTILE NUDGE)
+   ============================================================================ */
+function initMicroHoverClickFX() {
+  document.addEventListener('pointerdown', (e) => {
+    const trigger = e.target.closest('button, a, .story-card, .topic-card, .faq-toggle, canvas');
+    if (!trigger) return;
+
+    const ripple = document.createElement('span');
+    ripple.className = 'sim-click-ripple';
+    ripple.style.left = `${e.clientX}px`;
+    ripple.style.top = `${e.clientY}px`;
+    document.body.appendChild(ripple);
+
+    setTimeout(() => {
+      if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+    }, 540);
+  }, { passive: true });
+}
+
+/* ============================================================================
+   6. MULTI-LAYER DEPTH PARALLAX (DIFFERENT SPEEDS = REAL DEPTH)
+   ============================================================================ */
+function initMultiLayerDepthParallax() {
+  const layers = Array.from(document.querySelectorAll('[data-parallax-speed]'));
+  if (!layers.length) return;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) return;
+
+  let mouseNormX = 0;
+  let mouseNormY = 0;
+  let smoothMouseX = 0;
+  let smoothMouseY = 0;
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    mouseNormX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+    mouseNormY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+  }, { passive: true });
+
+  const updateParallax = () => {
+    smoothMouseX += (mouseNormX - smoothMouseX) * 0.08;
+    smoothMouseY += (mouseNormY - smoothMouseY) * 0.08;
+
+    const vh = window.innerHeight || 800;
+    const isDesktop = window.innerWidth >= 768;
+
+    layers.forEach((el) => {
+      const speed = parseFloat(el.getAttribute('data-parallax-speed')) || 0;
+      const mouseDepth = parseFloat(el.getAttribute('data-parallax-mouse')) || 0;
+      const rect = el.getBoundingClientRect();
+      const centerOffset = rect.top + rect.height * 0.5 - vh * 0.5;
+
+      const shiftY = Math.max(-44, Math.min(44, centerOffset * speed * -0.18));
+      const shiftX = isDesktop ? Math.max(-20, Math.min(20, smoothMouseX * mouseDepth)) : 0;
+      const mouseY = isDesktop ? Math.max(-16, Math.min(16, smoothMouseY * (mouseDepth * 0.6))) : 0;
+
+      el.style.transform = `translate3d(${shiftX.toFixed(1)}px, ${(shiftY + mouseY).toFixed(1)}px, 0)`;
+    });
+
+    requestAnimationFrame(updateParallax);
+  };
+
+  requestAnimationFrame(updateParallax);
 }

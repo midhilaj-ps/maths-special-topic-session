@@ -44,9 +44,42 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <!-- Custom CSS -->
-  <link rel="stylesheet" href="styles.css?v=2.6">
+  <link rel="stylesheet" href="styles.css?v=2.9">
 </head>
 <body class="bg-white text-slate-800 antialiased selection:bg-green-400 selection:text-emerald-950">
+
+  <!-- Branded Preloader Intro Curtain -->
+  <div id="simmaths-branded-intro" aria-label="Loading SIMMATHS" role="status">
+    <div class="flex flex-col items-center gap-5 px-6 text-center select-none">
+      <div class="relative flex items-center justify-center">
+        <!-- Expanding Emerald Pulse Halo -->
+        <div class="absolute inset-0 rounded-[28px] bg-green-400/35 blur-md intro-logo-halo pointer-events-none"></div>
+        <!-- Brand Logo Icon Mark -->
+        <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-[26px] overflow-hidden shadow-2xl shadow-green-500/35 ring-4 ring-white/95 intro-logo-badge bg-[#12c753]">
+          <img
+            src="assets/simmaths-intro-logo.png"
+            onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='simmaths-intro-logo.png';}"
+            alt="SIMMATHS Sine Wave Emblem"
+            class="w-full h-full object-cover block"
+          >
+        </div>
+      </div>
+      <div>
+        <div class="text-2xl sm:text-3xl font-black font-heading tracking-tight text-slate-900">
+          SIM<span class="text-emerald-600">MATHS</span>
+        </div>
+        <div class="text-[11px] font-extrabold uppercase tracking-[0.24em] text-emerald-700 mt-0.5">
+          1 Session &bull; 1 Topic &bull; Speed &amp; Logic
+        </div>
+      </div>
+      <div class="w-48 h-1.5 rounded-full bg-emerald-100 overflow-hidden shadow-inner">
+        <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-green-500 to-teal-400 intro-progress-fill"></div>
+      </div>
+      <button type="button" id="intro-skip-btn" class="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-emerald-700 transition">
+        Tap to Enter
+      </button>
+    </div>
+  </div>
 
   <!-- Cinematic Top Scroll Flow Progress Thread -->
   <div id="cinematic-scroll-progress" class="fixed top-0 left-0 h-[3px] w-0 z-50 bg-gradient-to-r from-emerald-400 via-green-500 to-teal-400 transition-all duration-150 pointer-events-none"></div>
@@ -160,11 +193,11 @@
     <!-- Full-Hero Unboxed Interactive Maths Tuttu Canvas (glides freely across entire screen & behind hero text!) -->
     <canvas id="tuttu-sword-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-[6]"></canvas>
 
-    <!-- Background Mathematical floating watermark symbols -->
-    <div class="floating-symbol top-12 left-6 text-5xl text-emerald-500/10">√x</div>
-    <div class="floating-symbol top-24 right-12 text-6xl text-green-500/10">π</div>
-    <div class="floating-symbol bottom-24 left-16 text-6xl text-emerald-500/10">∫</div>
-    <div class="floating-symbol bottom-20 right-1/3 text-6xl text-emerald-500/10">∑</div>
+    <!-- Background Mathematical floating watermark symbols (Multi-Layer Parallax Depth) -->
+    <div class="floating-symbol top-12 left-6 text-5xl text-emerald-500/10" data-parallax-speed="-0.18" data-parallax-mouse="16">√x</div>
+    <div class="floating-symbol top-24 right-12 text-6xl text-green-500/10" data-parallax-speed="0.22" data-parallax-mouse="-18">π</div>
+    <div class="floating-symbol bottom-24 left-16 text-6xl text-emerald-500/10" data-parallax-speed="-0.14" data-parallax-mouse="12">∫</div>
+    <div class="floating-symbol bottom-20 right-1/3 text-6xl text-emerald-500/10" data-parallax-speed="0.16" data-parallax-mouse="-14">∑</div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
 
@@ -296,7 +329,7 @@
     </div>
 
     <!-- Subtle Seamless Living Harmonic Math Wave Ribbon at Bottom of Hero -->
-    <div id="hero-living-math-section" class="w-full relative z-10 mt-6 sm:mt-7 lg:mt-8 overflow-hidden select-none opacity-90">
+    <div id="hero-living-math-section" data-parallax-speed="0.06" class="w-full relative z-10 mt-6 sm:mt-7 lg:mt-8 overflow-hidden select-none opacity-90">
       <div class="relative w-full h-32 sm:h-40 flex items-center justify-center">
         <canvas id="living-math-wave-canvas" class="w-full h-full block cursor-pointer" style="mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);"></canvas>
       </div>
@@ -366,8 +399,8 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
 
         <!-- Step 1 -->
-        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
-          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+        <div class="story-card reactive-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div data-pixel-reveal="true" class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
             <div class="ninja-slash-beam"></div>
             <img src="assets/ninja-step-1.jpg" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='ninja-step-1.jpg';}" alt="Step 1: Overcoming Math Fear" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-emerald-900 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
@@ -390,8 +423,8 @@
         </div>
 
         <!-- Step 2 -->
-        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
-          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+        <div class="story-card reactive-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div data-pixel-reveal="true" class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
             <div class="ninja-slash-beam"></div>
             <img src="assets/ninja-step-2.jpg" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='ninja-step-2.jpg';}" alt="Step 2: Building Strong Core Logic" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-emerald-900 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
@@ -414,8 +447,8 @@
         </div>
 
         <!-- Step 3 -->
-        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
-          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+        <div class="story-card reactive-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div data-pixel-reveal="true" class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
             <div class="ninja-slash-beam"></div>
             <img src="assets/ninja-step-3.jpg" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='ninja-step-3.jpg';}" alt="Step 3: Mental Math Speed Shortcuts" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
@@ -438,8 +471,8 @@
         </div>
 
         <!-- Step 4 -->
-        <div class="story-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
-          <div class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
+        <div class="story-card reactive-card group bg-white/95 backdrop-blur-sm rounded-3xl border border-emerald-100 shadow-lg hover:shadow-2xl overflow-hidden flex flex-col reveal-card">
+          <div data-pixel-reveal="true" class="relative aspect-[16/10] overflow-hidden bg-emerald-50 ninja-slash-container story-img-fade">
             <div class="ninja-slash-beam"></div>
             <img src="assets/ninja-step-4.jpg" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='ninja-step-4.jpg';}" alt="Step 4: Fast Accurate Results" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
             <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-green-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
@@ -570,9 +603,9 @@
 
   <!-- AI Interactive Mathematical Lab & Visualizer (Seamless Blend from Highlights) -->
   <section id="ai-math-lab" class="py-20 bg-gradient-to-b from-white via-emerald-50/45 to-slate-50/70 text-slate-900 relative overflow-hidden">
-    <!-- Ambient glow orbs -->
-    <div class="absolute -top-32 -left-32 w-96 h-96 bg-green-400/10 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-emerald-300/10 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- Ambient glow orbs (Depth Parallax Layer) -->
+    <div data-parallax-speed="-0.15" data-parallax-mouse="18" class="absolute -top-32 -left-32 w-96 h-96 bg-green-400/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div data-parallax-speed="0.18" data-parallax-mouse="-18" class="absolute -bottom-32 -right-32 w-96 h-96 bg-emerald-300/10 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
       
@@ -603,6 +636,49 @@
             <i data-lucide="zap" class="w-4 h-4"></i>
             <span>3. Speed Maths 3-Sec Multiplier</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Polyhedra & Geometry Showcase (Scroll & Drag 360°) -->
+      <div id="interactive-3d-solids" data-pixel-reveal="true" class="reactive-card mb-8 bg-white/95 backdrop-blur-sm rounded-3xl p-5 sm:p-7 border border-emerald-200/80 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-3 text-center lg:text-left">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase tracking-wider">
+              <i data-lucide="box" class="w-3.5 h-3.5"></i>
+              <span>Scroll &amp; Drag 3D Solids</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-900 font-heading">
+              Interactive 3D Mensuration &amp; Polyhedra
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Grab and spin any 3D mathematical solid 360&deg; with your cursor or touch—or watch page scroll velocity twist its vertices in real time.
+            </p>
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1" id="solid-shape-selector">
+              <button type="button" data-solid="icosahedron" class="solid-shape-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white shadow-sm">
+                Icosahedron (20F)
+              </button>
+              <button type="button" data-solid="cube" class="solid-shape-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+                Cube (6F)
+              </button>
+              <button type="button" data-solid="octahedron" class="solid-shape-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+                Octahedron (8F)
+              </button>
+              <button type="button" data-solid="pyramid" class="solid-shape-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+                Tetrahedron (4F)
+              </button>
+            </div>
+            <div class="text-[11px] font-bold text-emerald-700 flex items-center justify-center lg:justify-start gap-2 pt-1" id="solid-readout">
+              <span>V: 12 &bull; E: 30 &bull; F: 20</span>
+              <span class="text-slate-400">|</span>
+              <span class="text-slate-500">Euler V - E + F = 2</span>
+            </div>
+          </div>
+          <div class="lg:col-span-7 relative h-64 sm:h-72 rounded-2xl bg-gradient-to-br from-emerald-50/70 via-white to-green-50/70 border border-emerald-100 overflow-hidden flex items-center justify-center">
+            <canvas id="interactive-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing touch-none"></canvas>
+            <div class="pointer-events-none absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-sm border border-emerald-200 text-[10px] font-bold text-emerald-800">
+              Drag 360&deg; &bull; Scroll Reactive
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1998,7 +2074,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="app.js?v=5.1"></script>
+  <script src="app.js?v=5.4"></script>
   <script>
     function toggleMobileNavMenu() {
       var drawer = document.getElementById('mobile-nav-drawer');

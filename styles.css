@@ -432,10 +432,188 @@ input[type=range] {
   transform: translateY(0) scale(1);
 }
 
+/* ==========================================================================
+   BRANDED PRELOADER INTRO CURTAIN
+   ========================================================================== */
+#simmaths-branded-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #ecfdf5 0%, #f0fdf4 45%, #ffffff 100%);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#simmaths-branded-intro.intro-exit {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+@keyframes introWaveDraw {
+  from { stroke-dashoffset: 240; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes introBarFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+@keyframes introLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.74) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes introLogoHalo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.15;
+  }
+}
+
+.intro-logo-badge {
+  animation: introLogoPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-logo-halo {
+  animation: introLogoHalo 1.6s ease-in-out infinite;
+}
+
+.intro-wave-path {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: introWaveDraw 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-progress-fill {
+  animation: introBarFill 2.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==========================================================================
+   INSTANT CURSOR-REACTIVE MAGNETIC CARDS & SPOTLIGHT GLARE
+   ========================================================================== */
+.reactive-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.reactive-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(74, 222, 128, 0.20), rgba(16, 185, 129, 0.06) 45%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.reactive-card.card-hovered::before {
+  opacity: 1;
+}
+
+.reactive-card.card-hovered {
+  border-color: rgba(16, 185, 129, 0.55) !important;
+  box-shadow: 0 24px 44px -12px rgba(22, 163, 74, 0.22), 0 0 0 1px rgba(74, 222, 128, 0.32) !important;
+}
+
+/* ==========================================================================
+   PIXEL-MOSAIC CONTENT REVEAL
+   ========================================================================== */
+.pixel-reveal-host {
+  position: relative;
+}
+
+.pixel-reveal-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.pixel-reveal-cell {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  transform: scale(1.04);
+  opacity: 1;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+}
+
+.pixel-reveal-host.pixel-revealed .pixel-reveal-cell {
+  transform: scale(0);
+  opacity: 0;
+}
+
+/* ==========================================================================
+   MICRO HOVER & CLICK TACTILE RIPPLE FEEDBACK
+   ========================================================================== */
+button, a[class*="rounded"], .nav-link, .topic-filter-btn, .faq-toggle {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+button:active, a[class*="rounded"]:active {
+  transform: scale(0.97) !important;
+}
+
+@keyframes clickRippleWave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.sim-click-ripple {
+  position: fixed;
+  width: 68px;
+  height: 68px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.42) 0%, rgba(16, 185, 129, 0.18) 55%, transparent 72%);
+  border: 1.5px solid rgba(16, 185, 129, 0.55);
+  pointer-events: none;
+  z-index: 9990;
+  animation: clickRippleWave 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Multi-layer depth parallax acceleration */
+[data-parallax-speed] {
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ninja-float, .math-orbit-badge, .pulse-glow, .live-dot, .aura-breath, .flowing-beam-pulse {
+  .ninja-float, .math-orbit-badge, .pulse-glow, .live-dot, .aura-breath, .flowing-beam-pulse, .intro-wave-path, .intro-progress-fill {
     animation: none !important;
   }
+  #simmaths-branded-intro { display: none !important; }
+  .pixel-reveal-grid { display: none !important; }
   .reveal-card {
     opacity: 1 !important;
     transform: none !important;

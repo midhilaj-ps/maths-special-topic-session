@@ -1,4 +1,4 @@
-// SIMMATHS Classic Fallback Bundle (auto-synced from js/ modules for file:// compatibility)
+// SIMMATHS Universal Website Bundle (compiled from modular js/ sources)
 (function () {
 
 // --- js\core\config.js ---

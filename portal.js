@@ -1,14 +1,11 @@
-/**
- * SIMMATHS - Online Maths Training by EEYES
- * Portal Engine: Student Academic Performance, Staff Salaries & Attendance Register System
- * Helpline: 8590987327 | Email: simmathskerala@gmail.com
- * Corporate Entity: EEYES EXPORTS AND IMPORTS LLP
- */
+// SIMMATHS Universal Portal & Admin Bundle (compiled from modular portal/js/ sources)
+(function () {
 
-// Global State & Client-Side Security Shield
+// --- portal\js\state.js ---
+/**
+ * SIMMATHS Portal State Store, Security Shield & Seed Schema
+ */
 const CURRENT_DATA_VERSION = 'v11_staff_management_and_5min_alerts';
-let portalData = null;
-let activeSession = null; // Production Auth Session: { role, id, name, desc }
 
 const PORTAL_SEC = {
   failedAttempts: 0,
@@ -30,19 +27,23 @@ const PORTAL_SEC = {
   }
 };
 
-let currentRole = 'student'; // 'student' | 'staff' | 'admin'
-let currentStudentId = 'SIM-101'; // Default student
-let currentStaffId = 'STAFF-01'; // Default faculty
-let currentFilter = 'ALL';
-let currentBatchFilter = 'ALL';
-let currentAdminTab = 'students';
-let countdownInterval = null;
-let activeRosterBatchId = null;
+const store = {
+  portalData: null,
+  activeSession: null,
+  authToken: localStorage.getItem('simmaths_auth_token') || '',
+  currentRole: 'student',
+  currentStudentId: 'SIM-101',
+  currentStaffId: 'STAFF-01',
+  currentFilter: 'ALL',
+  currentBatchFilter: 'ALL',
+  currentAdminTab: 'students',
+  currentLoginTab: 'student',
+  countdownInterval: null,
+  activeRosterBatchId: null,
+  tempAttendance: {},
+  websiteLeads: [],
+};
 
-// Temporary attendance state for the daily register
-let tempAttendance = {};
-
-// Initial Fallback Data Schema matching portal-data.json
 const DEFAULT_SEED_DATA = {
   settings: {
     instituteName: "SIMMATHS - Online Maths Training by EEYES",
@@ -340,95 +341,199 @@ const DEFAULT_SEED_DATA = {
   ]
 };
 
-// ==========================================
-// Initialization
-// ==========================================
-document.addEventListener('DOMContentLoaded', async () => {
-  await loadPortalData();
-  initEventListeners();
-  updateBatchDropdowns();
-  
-  // Production Session Check
-  const savedSession = localStorage.getItem('simmaths_active_session');
-  if (savedSession) {
-    try {
-      activeSession = JSON.parse(savedSession);
-      updateHeaderUserBadge(activeSession);
-      if (activeSession.role === 'staff') {
-        currentStaffId = activeSession.id;
-        switchPortalView('staff');
-      } else if (activeSession.role === 'admin') {
-        switchPortalView('admin');
-      } else {
-        currentStudentId = activeSession.id;
-        switchPortalView('student');
-      }
-      closeLoginModal();
-    } catch (e) {
-      console.warn("Could not parse saved session", e);
-      logoutPortal();
-    }
-  } else {
-    // If not authenticated, hide all dashboards and prompt login
-    hideAllPortalViews();
-    openLoginModal();
+
+// --- portal\js\api-client.js ---
+/**
+ * SIMMATHS Decoupled Portal -> REST API Client
+ * Communicates with separated backend endpoints (/api/auth/*, /api/portal/*, /api/admin/*).
+ */
+
+function getAuthHeaders() {
+  const token = localStorage.getItem('simmaths_auth_token') || '';
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+    headers['X-Portal-Token'] = token;
   }
+  return headers;
+}
 
-  checkUrlParams();
-  startCountdownTimer();
-  refreshLucide();
-});
+async function fetchPortalBootstrap() {
+  try {
+    const res = await fetch('/api/portal/bootstrap', {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
+async function persistPortalState(portalData) {
+  try {
+    const res = await fetch('/api/portal/state', {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ portalData }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function loginViaApi(role, identifier, password) {
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ role, identifier, password }),
+    });
+    const data = await res.json();
+    return { status: res.status, data };
+  } catch {
+    return { status: 0, data: null };
+  }
+}
+
+async function logoutViaApi() {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: '{}',
+    });
+  } catch {
+    // non-fatal
+  }
+}
+
+async function fetchWebsiteLeads() {
+  try {
+    const res = await fetch('/api/admin/enrollments', {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data.enrollments) ? data.enrollments : [];
+  } catch {
+    return [];
+  }
+}
+
+async function updateWebsiteLeadStatus(id, status) {
+  try {
+    const res = await fetch('/api/admin/enrollments/status', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id, status }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function convertWebsiteLeadToStudent(id, batchId) {
+  try {
+    const res = await fetch('/api/admin/enrollments/convert', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id, batchId }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function triggerServerDispatcher() {
+  try {
+    const res = await fetch('/api/admin/trigger-dispatcher', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: '{}',
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// --- portal\js\modules\shared.js ---
+/**
+ * SIMMATHS Portal Shared Helpers, Data Sync & Classroom Modals
+ */
 function checkUrlParams() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('login') === '1') {
-    setTimeout(openLoginModal, 300);
+  if (params.get('login') === '1' && !store.activeSession) {
+    setTimeout(openLoginModal, 250);
   }
 }
 
 async function loadPortalData() {
+  // 1. Always prefer live SQLite state from Decoupled REST API
+  const apiData = await fetchPortalBootstrap();
+  if (apiData && Array.isArray(apiData.students)) {
+    store.portalData = apiData;
+    if (!Array.isArray(store.portalData.dispatchLogs)) {
+      store.portalData.dispatchLogs = Array.isArray(store.portalData.dispatchedAlerts) ? store.portalData.dispatchedAlerts : [];
+    }
+    localStorage.setItem('simmaths_portal_version', CURRENT_DATA_VERSION);
+    localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
+    return;
+  }
+
+  // 2. Cached fallback
   const localSaved = localStorage.getItem('simmaths_portal_data');
   const savedVersion = localStorage.getItem('simmaths_portal_version');
-
   if (localSaved && savedVersion === CURRENT_DATA_VERSION) {
     try {
-      portalData = JSON.parse(localSaved);
-      if (!Array.isArray(portalData.dispatchLogs)) {
-        portalData.dispatchLogs = Array.isArray(portalData.dispatchedAlerts) ? portalData.dispatchedAlerts : [];
+      store.portalData = JSON.parse(localSaved);
+      if (!Array.isArray(store.portalData.dispatchLogs)) {
+        store.portalData.dispatchLogs = Array.isArray(store.portalData.dispatchedAlerts) ? store.portalData.dispatchedAlerts : [];
       }
       return;
     } catch (e) {
-      console.warn("Could not parse saved portal data, loading fresh.", e);
+      console.warn('Could not parse saved portal data, loading fresh.', e);
     }
   }
 
-  // Attempt fetch from portal-data.json
+  // 3. Static seed JSON fallback
   try {
     const res = await fetch('portal-data.json');
     if (res.ok) {
-      portalData = await res.json();
-      if (!Array.isArray(portalData.dispatchLogs)) {
-        portalData.dispatchLogs = Array.isArray(portalData.dispatchedAlerts) ? portalData.dispatchedAlerts : [];
+      store.portalData = await res.json();
+      if (!Array.isArray(store.portalData.dispatchLogs)) {
+        store.portalData.dispatchLogs = Array.isArray(store.portalData.dispatchedAlerts) ? store.portalData.dispatchedAlerts : [];
       }
       localStorage.setItem('simmaths_portal_version', CURRENT_DATA_VERSION);
-      savePortalData();
+      localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
       return;
     }
   } catch (err) {
-    console.info("Using embedded default seed data.");
+    console.info('Using embedded default seed data.');
   }
 
-  portalData = JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
-  if (!Array.isArray(portalData.dispatchLogs)) {
-    portalData.dispatchLogs = [];
+  store.portalData = JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
+  if (!Array.isArray(store.portalData.dispatchLogs)) {
+    store.portalData.dispatchLogs = [];
   }
   localStorage.setItem('simmaths_portal_version', CURRENT_DATA_VERSION);
-  savePortalData();
+  localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
 }
 
 function savePortalData() {
-  if (portalData) {
-    localStorage.setItem('simmaths_portal_data', JSON.stringify(portalData));
+  if (store.portalData) {
+    localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
+    // Persist asynchronously to decoupled SQLite API backend
+    persistPortalState(store.portalData);
   }
 }
 
@@ -483,7 +588,7 @@ function updateHeaderUserBadge(session) {
 }
 
 function switchPortalView(view) {
-  currentRole = view;
+  store.currentRole = view;
 
   const studentView = document.getElementById('student-view');
   const staffView = document.getElementById('staff-view');
@@ -507,9 +612,314 @@ function switchPortalView(view) {
   refreshLucide();
 }
 
+
+function updateBatchDropdowns() {
+  if (!store.portalData || !store.portalData.batches) return;
+
+  const filterSelect = document.getElementById('admin-batch-filter');
+  if (filterSelect) {
+    const currentVal = filterSelect.value || 'ALL';
+    filterSelect.innerHTML = `<option value="ALL">All Batches (${store.portalData.students.length} Students)</option>` +
+      store.portalData.batches.map(b => {
+        const enrolledCount = store.portalData.students.filter(s => s.batchId === b.id).length;
+        const capacity = b.capacity || 15;
+        return `<option value="${b.id}" ${currentVal === b.id ? 'selected' : ''}>${b.name} (${enrolledCount}/${capacity} Students) - ₹${b.monthlyFee}/mo</option>`;
+      }).join('');
+  }
+
+  const newStBatchSelect = document.getElementById('new-st-batch');
+  if (newStBatchSelect) {
+    newStBatchSelect.innerHTML = store.portalData.batches.map(b => {
+      return `<option value="${b.id}" data-fee="${b.monthlyFee}">${b.name} (${formatTime12Hour(b.time)}) - ₹${b.monthlyFee}/mo</option>`;
+    }).join('');
+
+    newStBatchSelect.onchange = function() {
+      const selected = newStBatchSelect.options[newStBatchSelect.selectedIndex];
+      const fee = selected.getAttribute('data-fee');
+      const feeInput = document.getElementById('new-st-fee');
+      if (feeInput && fee) feeInput.value = fee;
+    };
+  }
+}
+
+// Batch Details & Roster Manager Modal
+function openBatchRosterModal(batchId) {
+  store.activeRosterBatchId = batchId;
+  const batch = store.portalData.batches.find(b => b.id === batchId);
+  if (!batch) return;
+
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
+  const capacity = batch.capacity || 15;
+  const activeCount = enrolled.filter(s => s.status === 'ACTIVE').length;
+  const overdueCount = enrolled.filter(s => s.status !== 'ACTIVE').length;
+
+  const collected = activeCount * batch.monthlyFee;
+  const pending = overdueCount * batch.monthlyFee;
+
+  document.getElementById('roster-modal-title').innerText = batch.name;
+  document.getElementById('roster-modal-grade').innerText = batch.grade;
+  document.getElementById('roster-modal-schedule').innerText = `${batch.days.join(', ')} @ ${formatTime12Hour(batch.time)} • Faculty: ${batch.teacher}`;
+  document.getElementById('roster-modal-meet-url').innerText = batch.meetUrl;
+
+  document.getElementById('roster-modal-capacity').innerText = `${enrolled.length} / ${capacity} Students ${enrolled.length >= capacity ? '(FULL)' : `(${capacity - enrolled.length} Vacancies)`}`;
+  document.getElementById('roster-modal-capacity-bar').style.width = `${Math.min(100, Math.round((enrolled.length / capacity) * 100))}%`;
+  document.getElementById('roster-modal-fee').innerText = `₹${batch.monthlyFee.toLocaleString('en-IN')} / mo`;
+  document.getElementById('roster-modal-collected').innerText = `₹${collected.toLocaleString('en-IN')}`;
+  document.getElementById('roster-modal-active-count').innerText = `${activeCount} Paid Students`;
+  document.getElementById('roster-modal-pending').innerText = `₹${pending.toLocaleString('en-IN')}`;
+  document.getElementById('roster-modal-overdue-count').innerText = `${overdueCount} Overdue / Suspended`;
+
+  document.getElementById('roster-btn-dispatch-meet').onclick = () => dispatch15MinToBatch(batchId);
+  document.getElementById('roster-btn-whatsapp-remind').onclick = () => sendBatchWhatsAppFeeNotice(batchId);
+  document.getElementById('roster-btn-enroll-student').onclick = () => {
+    closeBatchRosterModal();
+    openAddStudentModalForBatch(batchId);
+  };
+
+  const tbody = document.getElementById('roster-modal-students-tbody');
+  if (enrolled.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 italic">No students currently enrolled in this batch. Click '+ Enroll Student in this Batch' above.</td></tr>`;
+  } else {
+    tbody.innerHTML = enrolled.map(st => {
+      const daysLeft = calculateDaysRemaining(st.validUntil);
+      let statusPill = '';
+      if (st.status === 'ACTIVE') {
+        statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">ACTIVE</span>`;
+      } else if (st.status === 'DUE_SOON') {
+        statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800">DUE SOON (${daysLeft}d)</span>`;
+      } else {
+        statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800">SUSPENDED</span>`;
+      }
+
+      return `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900">${st.name}</div>
+            <div class="text-[10px] font-mono text-slate-400">${st.id}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-slate-700">${st.phone}</div>
+            <div class="text-[10px] text-slate-400">${st.email}</div>
+          </td>
+          <td class="py-3 px-4 font-mono font-bold text-slate-900">₹${st.monthlyFee.toLocaleString('en-IN')}</td>
+          <td class="py-3 px-4">
+            <div class="font-mono text-slate-700">${st.validUntil}</div>
+            <div class="text-[10px] ${daysLeft > 0 ? 'text-slate-400' : 'text-rose-600 font-bold'}">${daysLeft > 0 ? daysLeft + ' days' : 'Expired'}</div>
+          </td>
+          <td class="py-3 px-4">${statusPill}</td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button onclick="openRecordOfflineFeeModal('${st.id}')" title="Record Fee Payment (Mark Paid)" class="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="send15MinMeetLink('${st.id}')" title="Send Meet Link on WhatsApp" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="sendWhatsAppWarning('${st.id}')" title="Send WhatsApp Fee Warning" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+              <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="toggleStudentStatus('${st.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${st.status === 'SUSPENDED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 border-slate-200'}">
+              ${st.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('batch-roster-modal').classList.remove('hidden');
+  refreshLucide();
+}
+
+
+
+function closeBatchRosterModal() {
+  document.getElementById('batch-roster-modal').classList.add('hidden');
+  store.activeRosterBatchId = null;
+}
+
+// Clipboard Helper
+function copyTextToClipboard(text, successMsg) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => {
+      alert(successMsg);
+    }).catch(() => {
+      prompt("Copy to clipboard (Ctrl+C, Enter):", text);
+    });
+  } else {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-999999px";
+    textArea.style.top = "-999999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      alert(successMsg);
+    } catch (err) {
+      prompt("Copy to clipboard (Ctrl+C, Enter):", text);
+    }
+    document.body.removeChild(textArea);
+  }
+}
+
+// Copy Batch Whitelist from Admin Roster
+function copyBatchWhitelistFromRoster() {
+  if (!store.activeRosterBatchId || !store.portalData) return;
+  const enrolled = store.portalData.students.filter(s => s.batchId === store.activeRosterBatchId);
+  if (!enrolled.length) {
+    alert("No students currently enrolled in this batch.");
+    return;
+  }
+  const emailList = enrolled.map(s => s.email).filter(Boolean).join(', ');
+  const batch = store.portalData.batches.find(b => b.id === store.activeRosterBatchId);
+  const batchName = batch ? batch.name : 'Batch';
+  
+  copyTextToClipboard(
+    emailList,
+    `📋 Successfully copied ${enrolled.length} student emails for ${batchName}!\n\nGuest Emails:\n${emailList}\n\n👉 Next Steps to Lock Google Meet:\n1. Open Google Calendar / Google Meet\n2. Click 'Add Guests' and Paste (Ctrl+V) these emails\n3. In Google Meet Settings, turn Quick Access OFF (Restricted Mode).\n\nNow ONLY these ${enrolled.length} students can enter!`
+  );
+}
+
+// Copy Batch Whitelist from Staff Attendance View
+
+function openMeetSecurityGuideModal() {
+  const m = document.getElementById('meet-security-guide-modal');
+  if (m) m.classList.remove('hidden');
+  refreshLucide();
+}
+
+
+
+function closeMeetSecurityGuideModal() {
+  const m = document.getElementById('meet-security-guide-modal');
+  if (m) m.classList.add('hidden');
+}
+
+// In-App Secure Live Classroom Controllers (Zero-Leakage WebRTC Room)
+function openInAppClassroom(batchId, role) {
+  const batch = store.portalData.batches.find(b => b.id === batchId);
+  if (!batch) return;
+
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
+
+  const titleEl = document.getElementById('classroom-modal-title');
+  if (titleEl) {
+    if (role === 'admin') {
+      titleEl.innerHTML = `${batch.name} <span class="ml-2 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Super Admin Auditor</span>`;
+    } else {
+      titleEl.innerText = `${batch.name} (${formatTime12Hour(batch.time)})`;
+    }
+  }
+  
+  const headcountEl = document.getElementById('classroom-modal-headcount');
+  if (headcountEl) headcountEl.innerText = `Enrolled Roster: ${enrolled.length} Verified Students`;
+
+  const modal = document.getElementById('in-app-classroom-modal');
+  const iframe = document.getElementById('in-app-classroom-iframe');
+
+  // Generate deterministic secure room hash
+  const roomName = `SIMMATHS_Class_${batch.id.replace(/[^a-zA-Z0-9]/g, '_')}_2026`;
+  let userName = 'Student';
+  if (role === 'teacher') {
+    const st = store.portalData.staff ? store.portalData.staff.find(s => s.id === store.currentStaffId) : null;
+    userName = st ? `${st.name} (Faculty)` : 'Faculty Mentor';
+  } else if (role === 'admin') {
+    userName = 'Super Admin (EEYES Auditor)';
+  } else {
+    const stud = store.portalData.students ? store.portalData.students.find(s => s.id === store.currentStudentId) : null;
+    userName = stud ? `${stud.name} (Student)` : 'Student';
+  }
+
+  if (iframe) {
+    iframe.src = `https://meet.jit.si/${roomName}#userInfo.displayName="${encodeURIComponent(userName)}"&config.prejoinPageEnabled=false&config.disableDeepLinking=true&config.startWithAudioMuted=false`;
+  }
+
+  if (modal) modal.classList.remove('hidden');
+  refreshLucide();
+}
+
+
+
+function closeInAppClassroom() {
+  const modal = document.getElementById('in-app-classroom-modal');
+  const iframe = document.getElementById('in-app-classroom-iframe');
+  if (iframe) iframe.src = 'about:blank';
+  if (modal) modal.classList.add('hidden');
+}
+
+// Add / Edit Batch Modals
+
+function startCountdownTimer() {
+  if (store.countdownInterval) clearInterval(store.countdownInterval);
+
+  let secondsToClass = 12 * 60;
+
+  store.countdownInterval = setInterval(() => {
+    secondsToClass--;
+    if (secondsToClass <= 0) {
+      secondsToClass = 15 * 60;
+    }
+
+    const mins = Math.floor(secondsToClass / 60);
+    const secs = secondsToClass % 60;
+    const badge = document.getElementById('meet-timer-badge');
+    if (badge && !badge.innerText.includes('RESTRICTED')) {
+      badge.innerText = `Class in ${mins}m ${String(secs).padStart(2, '0')}s`;
+    }
+  }, 1000);
+}
+
+// Event Listeners & Search
+function initEventListeners() {
+  const searchInput = document.getElementById('admin-student-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      renderAdminStudentsTable();
+    });
+  }
+}
+
+// Helpers
+function calculateDaysRemaining(validUntilStr) {
+  if (!validUntilStr) return 0;
+  const target = new Date(validUntilStr);
+  const now = new Date();
+  const diffTime = target - now;
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+}
+
+function formatDateReadable(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatTime12Hour(time24) {
+  if (!time24) return '';
+  const [h, m] = time24.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+/* =============================================================================
+   FACULTY / STAFF PROFILE MANAGEMENT & 5-MINUTE PRE-CLASS ALERT ENGINE
+   ============================================================================= */
+
+
+
+// --- portal\js\modules\auth.js ---
+/**
+ * SIMMATHS Decoupled Portal Authentication Module (Bearer Token + Firewall)
+ */
 function logoutPortal() {
+  logoutViaApi();
+  localStorage.removeItem('simmaths_auth_token');
+  store.authToken = '';
   localStorage.removeItem('simmaths_active_session');
-  activeSession = null;
+  store.activeSession = null;
   hideAllPortalViews();
   openLoginModal();
   refreshLucide();
@@ -520,11 +930,11 @@ function logoutPortal() {
 // ==========================================
 // Authentication & Login Modal
 // ==========================================
-let currentLoginTab = 'student';
+// store.currentLoginTab held in state.js
 
 function openLoginModal() {
   document.getElementById('login-modal').classList.remove('hidden');
-  selectLoginTab(currentRole || 'student');
+  selectLoginTab(store.currentRole || 'student');
   refreshLucide();
 }
 
@@ -535,7 +945,7 @@ function closeLoginModal() {
 }
 
 function selectLoginTab(tab) {
-  currentLoginTab = tab;
+  store.currentLoginTab = tab;
   ['student', 'staff', 'admin'].forEach(t => {
     const btn = document.getElementById(`login-tab-${t}`);
     if (btn) {
@@ -581,7 +991,7 @@ function showLoginError(msg) {
   }
 }
 
-function handleLoginSubmit(event) {
+async function handleLoginSubmit(event) {
   event.preventDefault();
   const now = Date.now();
   if (now < PORTAL_SEC.lockoutUntil) {
@@ -620,10 +1030,40 @@ function handleLoginSubmit(event) {
     showLoginError(message);
   }
 
-  if (currentLoginTab === 'student') {
+  // Authenticate against separated Backend Auth API (/api/auth/login)
+  const apiAuth = await loginViaApi(store.currentLoginTab, idVal, passVal);
+  if (apiAuth.status === 200 && apiAuth.data && apiAuth.data.success) {
+    PORTAL_SEC.failedAttempts = 0;
+    if (apiAuth.data.portalData) {
+      store.portalData = apiAuth.data.portalData;
+      localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
+    }
+    store.authToken = apiAuth.data.token || '';
+    if (store.authToken) localStorage.setItem('simmaths_auth_token', store.authToken);
+    store.activeSession = apiAuth.data.session;
+    localStorage.setItem('simmaths_active_session', JSON.stringify(store.activeSession));
+    updateHeaderUserBadge(store.activeSession);
+    if (store.activeSession.role === 'student') {
+      store.currentStudentId = store.activeSession.id;
+      switchPortalView('student');
+    } else if (store.activeSession.role === 'staff') {
+      store.currentStaffId = store.activeSession.id;
+      switchPortalView('staff');
+    } else {
+      switchPortalView('admin');
+    }
+    closeLoginModal();
+    return;
+  } else if (apiAuth.status === 401 && apiAuth.data && apiAuth.data.error) {
+    recordFailedAttempt(apiAuth.data.error);
+    return;
+  }
+
+  // Fallback local check when running offline without backend server
+  if (store.currentLoginTab === 'student') {
     const inputClean = idVal.toLowerCase();
     const cleanDigits = idVal.replace(/[^0-9]/g, '');
-    const found = portalData.students.find(s => 
+    const found = store.portalData.students.find(s => 
       s.id.toLowerCase() === inputClean || 
       (cleanDigits && s.phone.replace(/[^0-9]/g, '').includes(cleanDigits)) ||
       s.email.toLowerCase() === inputClean
@@ -641,22 +1081,22 @@ function handleLoginSubmit(event) {
     }
 
     PORTAL_SEC.failedAttempts = 0;
-    currentStudentId = found.id;
-    activeSession = {
+    store.currentStudentId = found.id;
+    store.activeSession = {
       role: 'student',
       id: found.id,
       name: found.name,
       desc: `${found.grade || 'Student'} • ID: ${found.id}`
     };
-    localStorage.setItem('simmaths_active_session', JSON.stringify(activeSession));
-    updateHeaderUserBadge(activeSession);
+    localStorage.setItem('simmaths_active_session', JSON.stringify(store.activeSession));
+    updateHeaderUserBadge(store.activeSession);
     switchPortalView('student');
     closeLoginModal();
 
-  } else if (currentLoginTab === 'staff') {
+  } else if (store.currentLoginTab === 'staff') {
     const inputClean = idVal.toLowerCase();
     const cleanDigits = idVal.replace(/[^0-9]/g, '');
-    const found = portalData.staff ? portalData.staff.find(st => 
+    const found = store.portalData.staff ? store.portalData.staff.find(st => 
       st.id.toLowerCase() === inputClean || 
       (st.username && st.username.toLowerCase() === inputClean) ||
       st.email.toLowerCase() === inputClean || 
@@ -677,15 +1117,15 @@ function handleLoginSubmit(event) {
 
     PORTAL_SEC.failedAttempts = 0;
 
-    currentStaffId = found.id;
-    activeSession = {
+    store.currentStaffId = found.id;
+    store.activeSession = {
       role: 'staff',
       id: found.id,
       name: found.name,
       desc: `${found.designation || 'Faculty Mentor'} • ID: ${found.id}`
     };
-    localStorage.setItem('simmaths_active_session', JSON.stringify(activeSession));
-    updateHeaderUserBadge(activeSession);
+    localStorage.setItem('simmaths_active_session', JSON.stringify(store.activeSession));
+    updateHeaderUserBadge(store.activeSession);
     switchPortalView('staff');
     closeLoginModal();
 
@@ -702,14 +1142,14 @@ function handleLoginSubmit(event) {
 
     PORTAL_SEC.failedAttempts = 0;
 
-    activeSession = {
+    store.activeSession = {
       role: 'admin',
       id: 'admin',
       name: 'Super Admin',
       desc: 'EEYES Administration'
     };
-    localStorage.setItem('simmaths_active_session', JSON.stringify(activeSession));
-    updateHeaderUserBadge(activeSession);
+    localStorage.setItem('simmaths_active_session', JSON.stringify(store.activeSession));
+    updateHeaderUserBadge(store.activeSession);
     switchPortalView('admin');
     closeLoginModal();
   }
@@ -761,14 +1201,14 @@ function searchForgotPasswordAccount() {
   const queryDigits = query.replace(/[^0-9]/g, '');
 
   // Search students
-  const student = portalData.students.find(s => 
+  const student = store.portalData.students.find(s => 
     s.id.toLowerCase() === query || 
     (queryDigits && s.phone.replace(/[^0-9]/g, '').includes(queryDigits)) ||
     s.email.toLowerCase() === query
   );
 
   // Search staff
-  const staff = portalData.staff ? portalData.staff.find(st => 
+  const staff = store.portalData.staff ? store.portalData.staff.find(st => 
     st.id.toLowerCase() === query || 
     (st.username && st.username.toLowerCase() === query) ||
     (queryDigits && st.phone.replace(/[^0-9]/g, '').includes(queryDigits)) ||
@@ -776,7 +1216,7 @@ function searchForgotPasswordAccount() {
   ) : null;
 
   if (student) {
-    const batch = portalData.batches.find(b => b.id === student.batchId);
+    const batch = store.portalData.batches.find(b => b.id === student.batchId);
     box.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 space-y-3 block";
     box.innerHTML = `
       <div class="flex items-center justify-between">
@@ -860,8 +1300,14 @@ function quickFillAndLogin(role, id, pass) {
 // ==========================================
 // Student View Renderer
 // ==========================================
+
+
+// --- portal\js\modules\student.js ---
+/**
+ * SIMMATHS Student Portal Module (Academic Progress, Online Fees & Receipts)
+ */
 function selectStudentDemo(studentId) {
-  currentStudentId = studentId;
+  store.currentStudentId = studentId;
   renderStudentView();
   refreshLucide();
 }
@@ -869,10 +1315,10 @@ function selectStudentDemo(studentId) {
 
 
 function renderStudentView() {
-  if (!portalData) return;
+  if (!store.portalData) return;
 
-  const student = portalData.students.find(s => s.id === currentStudentId) || portalData.students[0];
-  const batch = portalData.batches.find(b => b.id === student.batchId) || portalData.batches[0];
+  const student = store.portalData.students.find(s => s.id === store.currentStudentId) || store.portalData.students[0];
+  const batch = store.portalData.batches.find(b => b.id === student.batchId) || store.portalData.batches[0];
 
   // Top Student Banner
   const avatarEl = document.getElementById('st-avatar');
@@ -1073,9 +1519,9 @@ function renderStudentReceipts(student) {
 }
 
 function openReceiptModalForStudent(studentId, receiptId) {
-  const student = portalData.students.find(s => s.id === studentId);
+  const student = store.portalData.students.find(s => s.id === studentId);
   if (!student) return;
-  const batch = portalData.batches.find(b => b.id === student.batchId);
+  const batch = store.portalData.batches.find(b => b.id === student.batchId);
 
   const container = document.getElementById('printable-receipt-content');
   if (container) {
@@ -1198,8 +1644,319 @@ function renderStudentAcademicDetails(student) {
 // ==========================================
 // Staff / Faculty View Renderer
 // ==========================================
+
+function openPaymentGatewayModal() {
+  const student = store.portalData.students.find(s => s.id === store.currentStudentId) || store.portalData.students[0];
+  const batch = store.portalData.batches.find(b => b.id === student.batchId) || store.portalData.batches[0];
+
+  document.getElementById('pay-modal-batch-name').innerText = `${student.name} • ${batch.name}`;
+  document.getElementById('pay-modal-amount').innerText = `₹${student.monthlyFee.toLocaleString('en-IN')}`;
+
+  document.getElementById('payment-modal').classList.remove('hidden');
+  selectPayTab('upi');
+  refreshLucide();
+}
+
+
+
+function closePaymentGatewayModal() {
+  document.getElementById('payment-modal').classList.add('hidden');
+}
+
+function selectPayTab(tab) {
+  ['upi', 'card', 'nb'].forEach(t => {
+    const btn = document.getElementById(`pay-tab-${t}`);
+    if (btn) {
+      if (t === tab) {
+        btn.className = "py-2.5 px-3 rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-800 text-center";
+      } else {
+        btn.className = "py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-center";
+      }
+    }
+  });
+
+  const upiView = document.getElementById('pay-view-upi');
+  if (tab === 'upi') {
+    upiView.innerHTML = `
+      <div class="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-slate-300 flex items-center justify-center shadow-inner">
+        <svg class="w-full h-full text-slate-900" viewBox="0 0 100 100" fill="currentColor">
+          <path d="M10 10h30v30H10V10zm10 10h10v10H20V20zm40-10h30v30H60V10zm10 10h10v10H70V20zM10 60h30v30H10V60zm10 10h10v10H20V70zm40-10h10v10H60V60zm20 0h10v10H80V60zm-10 10h10v10H70V70zm10 10h10v10H80V80zm-20 0h10v10H60V80zm-10-30h10v10H50V50zm0 20h10v10H50V70zm-20-20h10v10H30V50zm20-20h10v10H50V30zm-20 0h10v10H30V30z"/>
+        </svg>
+      </div>
+      <div class="text-[11px] font-bold text-slate-600">Scan via GPay, PhonePe, Paytm, or BHIM UPI</div>
+      <div class="text-[10px] font-mono text-emerald-800 font-bold bg-emerald-50 py-1 px-2 rounded-lg border border-emerald-200 inline-block">
+        UPI ID: simmaths.eeyes@upi
+      </div>
+    `;
+  } else if (tab === 'card') {
+    upiView.innerHTML = `
+      <div class="space-y-3 text-left">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Card Number</label>
+          <input type="text" placeholder="•••• •••• •••• 4242" value="4111 2222 3333 4242" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Expiry</label>
+            <input type="text" placeholder="MM/YY" value="12/28" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CVV</label>
+            <input type="password" placeholder="•••" value="123" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs">
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    upiView.innerHTML = `
+      <div class="space-y-2 text-left">
+        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Select Bank</label>
+        <select class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
+          <option>State Bank of India (SBI)</option>
+          <option>Federal Bank</option>
+          <option>HDFC Bank</option>
+          <option>ICICI Bank</option>
+          <option>Kerala Gramin Bank</option>
+        </select>
+      </div>
+    `;
+  }
+}
+
+function processFeePayment() {
+  const student = store.portalData.students.find(s => s.id === store.currentStudentId) || store.portalData.students[0];
+  
+  const now = new Date();
+  const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const nextMonthStr = nextMonth.toISOString().split('T')[0];
+  const todayStr = now.toISOString().split('T')[0];
+
+  const txnId = `TXN-SIM-${Math.floor(100000 + Math.random() * 900000)}`;
+
+  student.lastPaidDate = todayStr;
+  student.validUntil = nextMonthStr;
+  student.status = 'ACTIVE';
+
+  if (!student.paymentHistory) student.paymentHistory = [];
+  student.paymentHistory.unshift({
+    txnId: txnId,
+    date: todayStr,
+    amount: student.monthlyFee,
+    method: "UPI Instant Gateway",
+    status: "PAID"
+  });
+
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
+  store.portalData.dispatchLogs.unshift({
+    id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
+    timestamp: "Just Now",
+    batchId: student.batchId,
+    studentName: student.name,
+    studentId: student.id,
+    type: "FEE_RENEWED",
+    channel: "PORTAL_PAYMENT",
+    meetUrl: "ACTIVE",
+    details: `Tuition fee renewal of ₹${student.monthlyFee} received (${txnId}). Google Meet live access extended until ${nextMonthStr}.`,
+    status: "SUCCESS"
+  });
+
+  savePortalData();
+  closePaymentGatewayModal();
+  renderStudentView();
+  renderAdminView();
+
+  openReceiptModal(txnId);
+}
+
+// Add Student Modal
+function openAddStudentModal() {
+  document.getElementById('add-student-modal').classList.remove('hidden');
+  updateBatchDropdowns();
+  refreshLucide();
+}
+
+
+
+function closeAddStudentModal() {
+  document.getElementById('add-student-modal').classList.add('hidden');
+}
+
+function handleCreateStudent(event) {
+  event.preventDefault();
+
+  const name = document.getElementById('new-st-name').value.trim();
+  const phone = document.getElementById('new-st-phone').value.trim();
+  const email = document.getElementById('new-st-email').value.trim();
+  const batchId = document.getElementById('new-st-batch').value;
+  const fee = parseInt(document.getElementById('new-st-fee').value, 10) || 1500;
+
+  const batch = store.portalData.batches.find(b => b.id === batchId);
+  const enrolledCount = store.portalData.students.filter(s => s.batchId === batchId).length;
+  const capacity = batch ? (batch.capacity || 15) : 15;
+
+  if (enrolledCount >= capacity) {
+    if (!confirm(`⚠️ Warning: Batch [${batch.name}] has already reached its maximum capacity of ${capacity} students. Do you still want to proceed and enroll?`)) {
+      return;
+    }
+  }
+
+  const nextNum = store.portalData.students.length + 101;
+  const newId = `SIM-${nextNum}`;
+
+  const now = new Date();
+  const validUntil = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const todayStr = now.toISOString().split('T')[0];
+
+  const newStudent = {
+    id: newId,
+    name: name,
+    phone: phone,
+    email: email,
+    password: "sim",
+    grade: batch ? batch.grade : "General Maths",
+    batchId: batchId,
+    monthlyFee: fee,
+    lastPaidDate: todayStr,
+    validUntil: validUntil,
+    status: "ACTIVE",
+    joinedDate: todayStr,
+    attendance: {
+      total: 1,
+      attended: 1,
+      missed: 0,
+      percentage: 100,
+      history: [{ date: todayStr, topic: "Batch Orientation & Basics", status: "PRESENT" }]
+    },
+    examResults: [],
+    paymentHistory: [
+      {
+        txnId: `TXN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
+        date: todayStr,
+        amount: fee,
+        method: "Initial Enrollment",
+        status: "PAID"
+      }
+    ]
+  };
+
+  store.portalData.students.push(newStudent);
+  savePortalData();
+  closeAddStudentModal();
+  document.getElementById('add-student-form').reset();
+
+  renderAdminView();
+  renderStudentView();
+  alert(`✅ Student Enrolled Successfully!\n\nStudent ID: ${newId}\nName: ${name}\nGoogle Meet Batch: ${batch ? batch.name : ''}\nMonthly Fee: ₹${fee}`);
+}
+
+// Official Fee Receipt
+function openReceiptModal(txnId) {
+  const container = document.getElementById('printable-receipt-content');
+  if (!container) return;
+
+  let matchedStudent = null;
+  let matchedTxn = null;
+
+  for (const st of store.portalData.students) {
+    if (st.paymentHistory) {
+      const found = st.paymentHistory.find(tx => tx.txnId === txnId);
+      if (found) {
+        matchedStudent = st;
+        matchedTxn = found;
+        break;
+      }
+    }
+  }
+
+  if (!matchedStudent || !matchedTxn) {
+    matchedStudent = store.portalData.students[0];
+    matchedTxn = matchedStudent.paymentHistory[0] || {
+      txnId: txnId,
+      date: new Date().toISOString().split('T')[0],
+      amount: matchedStudent.monthlyFee,
+      method: "UPI Instant",
+      status: "PAID"
+    };
+  }
+
+  const batch = store.portalData.batches.find(b => b.id === matchedStudent.batchId) || { name: 'SIMMATHS Training Batch' };
+
+  container.innerHTML = `
+    <div class="border border-green-200 p-6 rounded-2xl bg-white shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b border-green-200 pb-4">
+        <div>
+          <h3 class="text-xl font-black font-heading text-emerald-950">SIMMATHS</h3>
+          <div class="text-[10px] text-slate-500 font-semibold">Online Maths Training by EEYES</div>
+          <div class="text-[9px] text-slate-400 mt-0.5">EEYES EXPORTS AND IMPORTS LLP &bull; GST Registered</div>
+        </div>
+        <div class="text-right">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800">
+            OFFICIAL FEE RECEIPT
+          </span>
+          <div class="text-xs font-mono font-bold text-slate-800 mt-1">${matchedTxn.txnId}</div>
+          <div class="text-[10px] text-slate-500">Date: ${matchedTxn.date}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 py-2 text-xs">
+        <div>
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Student Details:</span>
+          <strong class="text-slate-900 block text-sm">${matchedStudent.name}</strong>
+          <div class="text-slate-600 font-mono">ID: ${matchedStudent.id}</div>
+          <div class="text-slate-600">📱 ${matchedStudent.phone}</div>
+          <div class="text-slate-600">✉️ ${matchedStudent.email}</div>
+        </div>
+        <div>
+          <span class="text-slate-400 block text-[10px] uppercase font-bold">Enrolled Course:</span>
+          <strong class="text-slate-900 block">${batch.name}</strong>
+          <div class="text-slate-600">Validity: Until ${formatDateReadable(matchedStudent.validUntil)}</div>
+          <div class="text-slate-600">Status: <strong class="text-emerald-700">PAID &amp; ACTIVE</strong></div>
+        </div>
+      </div>
+
+      <div class="border-t border-b border-slate-100 py-3">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-medium text-slate-700">1-Month Online Maths Tuition &amp; Google Meet Live Automation</span>
+          <span class="font-mono font-bold text-slate-900">₹${matchedTxn.amount.toLocaleString('en-IN')}.00</span>
+        </div>
+        <div class="flex justify-between items-center text-[11px] text-slate-500 mt-1">
+          <span>Payment Mode: ${matchedTxn.method}</span>
+          <span>Taxes (Included): ₹0.00</span>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center pt-2">
+        <div>
+          <div class="text-[10px] text-slate-400">Authorized by EEYES Educational Division</div>
+          <div class="text-[10px] text-emerald-800 font-bold">16/543, Panaparambil Buildings, Karimannoor, Thodupuzha</div>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] text-slate-400 block">Total Amount Paid</span>
+          <span class="text-2xl font-black font-heading text-emerald-800">₹${matchedTxn.amount.toLocaleString('en-IN')}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('receipt-modal').classList.remove('hidden');
+  refreshLucide();
+}
+
+
+
+function closeReceiptModal() {
+  document.getElementById('receipt-modal').classList.add('hidden');
+}
+
+// Periodic Countdown
+
+
+// --- portal\js\modules\staff.js ---
+/**
+ * SIMMATHS Staff & Faculty Module (Attendance Register, Whitelist & Alerts)
+ */
 function selectFacultyDemo(staffId) {
-  currentStaffId = staffId;
+  store.currentStaffId = staffId;
   renderStaffView();
   refreshLucide();
 }
@@ -1216,9 +1973,9 @@ function selectStaffBatchForRegister(batchId) {
 }
 
 function copySingleBatchWhitelist(batchId) {
-  if (!portalData) return;
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
-  const batch = portalData.batches.find(b => b.id === batchId);
+  if (!store.portalData) return;
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
+  const batch = store.portalData.batches.find(b => b.id === batchId);
   if (!enrolled.length) {
     alert("No students currently enrolled in this batch.");
     return;
@@ -1231,9 +1988,9 @@ function copySingleBatchWhitelist(batchId) {
 }
 
 function renderStaffView() {
-  if (!portalData || !portalData.staff) return;
+  if (!store.portalData || !store.portalData.staff) return;
 
-  const staff = portalData.staff.find(s => s.id === currentStaffId) || portalData.staff[0];
+  const staff = store.portalData.staff.find(s => s.id === store.currentStaffId) || store.portalData.staff[0];
   if (!staff) return;
 
   // Header Banner
@@ -1267,7 +2024,7 @@ function renderStaffView() {
   if (attRateEl) attRateEl.innerText = `${staff.attendanceRate}% On-Time`;
 
   // 1. TEACHER'S ASSIGNED BATCHES & LIVE CLASSROOMS
-  const myBatches = portalData.batches.filter(b => staff.assignedBatches && staff.assignedBatches.includes(b.id));
+  const myBatches = store.portalData.batches.filter(b => staff.assignedBatches && staff.assignedBatches.includes(b.id));
   const countEl = document.getElementById('staff-assigned-count');
   if (countEl) countEl.innerText = `${myBatches.length} Allocated Batch${myBatches.length === 1 ? '' : 'es'}`;
 
@@ -1277,7 +2034,7 @@ function renderStaffView() {
       batchesContainer.innerHTML = `<div class="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-center text-slate-400 italic col-span-2">No batches currently allocated to your profile. Contact Institute Admin.</div>`;
     } else {
       batchesContainer.innerHTML = myBatches.map(b => {
-        const enrolled = portalData.students.filter(s => s.batchId === b.id);
+        const enrolled = store.portalData.students.filter(s => s.batchId === b.id);
         const capacity = b.capacity || 15;
         return `
           <div class="p-5 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/40 to-white shadow-sm flex flex-col justify-between space-y-4 hover:border-emerald-300 transition">
@@ -1318,14 +2075,14 @@ function renderStaffView() {
   }
 
   // 2. TEACHER'S ENROLLED STUDENTS DIRECTORY
-  const myStudents = portalData.students.filter(s => staff.assignedBatches && staff.assignedBatches.includes(s.batchId));
+  const myStudents = store.portalData.students.filter(s => staff.assignedBatches && staff.assignedBatches.includes(s.batchId));
   const staffStudentsTbody = document.getElementById('staff-students-tbody');
   if (staffStudentsTbody) {
     if (myStudents.length === 0) {
       staffStudentsTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 italic">No students currently enrolled in your assigned batches.</td></tr>`;
     } else {
       staffStudentsTbody.innerHTML = myStudents.map(st => {
-        const batch = portalData.batches.find(b => b.id === st.batchId);
+        const batch = store.portalData.batches.find(b => b.id === st.batchId);
         const attPct = st.attendance ? st.attendance.percentage : 90;
         const latestResult = st.examResults && st.examResults.length > 0 ? st.examResults[0] : null;
 
@@ -1368,8 +2125,8 @@ function renderStaffView() {
   // 3. DAILY ATTENDANCE REGISTER SETUP (Filtered strictly to teacher's assigned batches)
   const batchSelect = document.getElementById('staff-att-batch-select');
   if (batchSelect) {
-    const assignedBatches = portalData.batches.filter(b => staff.assignedBatches && staff.assignedBatches.includes(b.id));
-    const listToUse = assignedBatches.length > 0 ? assignedBatches : portalData.batches;
+    const assignedBatches = store.portalData.batches.filter(b => staff.assignedBatches && staff.assignedBatches.includes(b.id));
+    const listToUse = assignedBatches.length > 0 ? assignedBatches : store.portalData.batches;
     batchSelect.innerHTML = listToUse.map(b => {
       return `<option value="${b.id}">${b.name} (${formatTime12Hour(b.time)})</option>`;
     }).join('');
@@ -1462,7 +2219,7 @@ function renderStaffAttendanceRoster() {
   const batchSelect = document.getElementById('staff-att-batch-select');
   if (!batchSelect) return;
   const batchId = batchSelect.value;
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
 
   const tbody = document.getElementById('staff-attendance-tbody');
   if (!tbody) return;
@@ -1473,11 +2230,11 @@ function renderStaffAttendanceRoster() {
   }
 
   tbody.innerHTML = enrolled.map(st => {
-    // initialize tempAttendance state
-    if (!tempAttendance[st.id]) {
-      tempAttendance[st.id] = 'PRESENT';
+    // initialize store.tempAttendance state
+    if (!store.tempAttendance[st.id]) {
+      store.tempAttendance[st.id] = 'PRESENT';
     }
-    const currentStatus = tempAttendance[st.id];
+    const currentStatus = store.tempAttendance[st.id];
 
     const attPct = st.attendance ? st.attendance.percentage : 90;
 
@@ -1523,7 +2280,7 @@ function renderStaffAttendanceRoster() {
 
 
 function setStudentAttendanceStatus(studentId, status) {
-  tempAttendance[studentId] = status;
+  store.tempAttendance[studentId] = status;
   ['PRESENT', 'ABSENT', 'LATE'].forEach(s => {
     const btn = document.getElementById(`att-btn-${studentId}-${s}`);
     if (btn) {
@@ -1540,7 +2297,7 @@ function setStudentAttendanceStatus(studentId, status) {
 
 function markAllAttendance(status) {
   const batchId = document.getElementById('staff-att-batch-select').value;
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
   enrolled.forEach(st => {
     setStudentAttendanceStatus(st.id, status);
   });
@@ -1551,14 +2308,14 @@ function saveAttendanceRegister() {
   const dateVal = document.getElementById('staff-att-date').value || new Date().toISOString().split('T')[0];
   const topicVal = document.getElementById('staff-att-topic').value.trim() || "Regular Scheduled Masterclass";
 
-  const batch = portalData.batches.find(b => b.id === batchId) || { name: 'Batch' };
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
+  const batch = store.portalData.batches.find(b => b.id === batchId) || { name: 'Batch' };
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
 
   let presentCount = 0;
   let absentCount = 0;
 
   enrolled.forEach(st => {
-    const status = tempAttendance[st.id] || 'PRESENT';
+    const status = store.tempAttendance[st.id] || 'PRESENT';
     if (!st.attendance) {
       st.attendance = { total: 0, attended: 0, missed: 0, percentage: 100, history: [] };
     }
@@ -1581,13 +2338,13 @@ function saveAttendanceRegister() {
   });
 
   // Increment staff session count
-  const staff = portalData.staff ? portalData.staff.find(s => s.id === currentStaffId) : null;
+  const staff = store.portalData.staff ? store.portalData.staff.find(s => s.id === store.currentStaffId) : null;
   if (staff) {
     staff.classesTakenThisMonth = (staff.classesTakenThisMonth || 0) + 1;
   }
 
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
-  portalData.dispatchLogs.unshift({
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
+  store.portalData.dispatchLogs.unshift({
     id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
     timestamp: "Just Now",
     batchId: batchId,
@@ -1610,11 +2367,11 @@ function saveAttendanceRegister() {
 
 function sendAbsenceWhatsAppNotices() {
   const batchId = document.getElementById('staff-att-batch-select').value;
-  const batch = portalData.batches.find(b => b.id === batchId) || { name: 'Batch' };
+  const batch = store.portalData.batches.find(b => b.id === batchId) || { name: 'Batch' };
   const topicVal = document.getElementById('staff-att-topic').value.trim() || "Live Maths Class";
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
 
-  const absentees = enrolled.filter(st => tempAttendance[st.id] === 'ABSENT');
+  const absentees = enrolled.filter(st => store.tempAttendance[st.id] === 'ABSENT');
 
   if (absentees.length === 0) {
     alert(`All students are marked Present for [${batch.name}]. No absence notices required.`);
@@ -1629,15 +2386,45 @@ function sendAbsenceWhatsAppNotices() {
 // ==========================================
 // Admin Control Dashboard Renderer
 // ==========================================
+
+function copyStaffCurrentBatchEmails() {
+  if (!store.portalData) return;
+  const batchSelect = document.getElementById('staff-att-batch-select');
+  const batchId = batchSelect ? batchSelect.value : null;
+  if (!batchId) return;
+
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
+  if (!enrolled.length) {
+    alert("No students found in this batch.");
+    return;
+  }
+  const emailList = enrolled.map(s => s.email).filter(Boolean).join(', ');
+  const batch = store.portalData.batches.find(b => b.id === batchId);
+  const batchName = batch ? batch.name : 'Class';
+
+  copyTextToClipboard(
+    emailList,
+    `📋 Successfully copied ${enrolled.length} student emails for ${batchName}!\n\nGuest Emails:\n${emailList}\n\n👉 Paste into Google Calendar / Google Meet 'Add Guests' box.\nOnly students signing in with these emails will be admitted to class!`
+  );
+}
+
+// Security Guide Modal Controllers
+
+
+// --- portal\js\modules\admin.js ---
+/**
+ * SIMMATHS Admin Management Module (Students, Staff Payroll, Batches, Cloud & Live Website Leads API)
+ */
 function renderAdminView() {
-  if (!portalData) return;
+  refreshWebsiteLeadsTab();
+  if (!store.portalData) return;
 
   // Metric Cards
-  const totalStudents = portalData.students.length;
-  const activeStudents = portalData.students.filter(s => s.status === 'ACTIVE').length;
-  const dueStudents = portalData.students.filter(s => s.status === 'DUE_SOON').length;
-  const suspendedStudents = portalData.students.filter(s => s.status === 'SUSPENDED').length;
-  const totalRevenue = portalData.students.reduce((sum, s) => {
+  const totalStudents = store.portalData.students.length;
+  const activeStudents = store.portalData.students.filter(s => s.status === 'ACTIVE').length;
+  const dueStudents = store.portalData.students.filter(s => s.status === 'DUE_SOON').length;
+  const suspendedStudents = store.portalData.students.filter(s => s.status === 'SUSPENDED').length;
+  const totalRevenue = store.portalData.students.reduce((sum, s) => {
     const paidSum = s.paymentHistory ? s.paymentHistory.reduce((p, r) => p + r.amount, 0) : 0;
     return sum + paidSum;
   }, 0);
@@ -1662,17 +2449,17 @@ function renderAdminView() {
 
 function renderAdminPayrollTable() {
   const tbody = document.getElementById('admin-payroll-tbody');
-  if (!tbody || !portalData.staff) return;
+  if (!tbody || !store.portalData.staff) return;
 
-  if (portalData.staff.length === 0) {
+  if (store.portalData.staff.length === 0) {
     tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 italic">No faculty members on record. Click "+ Add New Faculty / Staff" to enroll mentors.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = portalData.staff.map(st => {
+  tbody.innerHTML = store.portalData.staff.map(st => {
     // Assigned Batches with pills
     const assignedPills = (st.assignedBatches || []).map(bId => {
-      const b = portalData.batches.find(item => item.id === bId);
+      const b = store.portalData.batches.find(item => item.id === bId);
       if (!b) return `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono">${bId}</span>`;
       return `
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-900 border border-emerald-200 text-[10px] font-semibold">
@@ -1804,9 +2591,9 @@ function renderAdminPayrollTable() {
 
 function renderAdminDispatchLogs() {
   const container = document.getElementById('admin-alerts-log-container');
-  if (!container || !portalData) return;
+  if (!container || !store.portalData) return;
 
-  const logs = portalData.dispatchLogs || [];
+  const logs = store.portalData.dispatchLogs || [];
   if (logs.length === 0) {
     container.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">No dispatch notifications logged yet.</div>`;
     return;
@@ -1851,7 +2638,7 @@ function renderAdminDispatchLogs() {
 
 
 function recordStaffPayout(staffId) {
-  const staff = portalData.staff.find(s => s.id === staffId);
+  const staff = store.portalData.staff.find(s => s.id === staffId);
   if (!staff) return;
 
   const now = new Date();
@@ -1869,8 +2656,8 @@ function recordStaffPayout(staffId) {
     method: "Bank NEFT Transfer"
   });
 
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
-  portalData.dispatchLogs.unshift({
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
+  store.portalData.dispatchLogs.unshift({
     id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
     timestamp: "Just Now",
     batchId: "PAYROLL",
@@ -1891,8 +2678,8 @@ function recordStaffPayout(staffId) {
 }
 
 function switchAdminTab(tab) {
-  currentAdminTab = tab;
-  ['students', 'batches', 'alerts', 'payroll', 'credentials', 'cloud'].forEach(t => {
+  store.currentAdminTab = tab;
+  ['students', 'batches', 'alerts', 'payroll', 'credentials', 'cloud', 'leads'].forEach(t => {
     const subtab = document.getElementById(`admin-subtab-${t}`);
     const btn = document.getElementById(`admin-tab-${t}-btn`);
     if (subtab && btn) {
@@ -1912,6 +2699,8 @@ function switchAdminTab(tab) {
     renderAdminBatchesGrid();
   } else if (tab === 'cloud') {
     renderAdminCloudTab();
+  } else if (tab === 'leads') {
+    refreshWebsiteLeadsTab();
   }
 
   refreshLucide();
@@ -1961,7 +2750,7 @@ async function syncDataToGoogleDrive() {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(portalData)
+      body: JSON.stringify(store.portalData)
     });
     alert("✅ Success!\n\nAll student rosters, batch fees, and payroll records have been synced directly to your Google Drive / Google Sheet database!");
   } catch (err) {
@@ -1982,7 +2771,7 @@ async function pullDataFromGoogleDrive() {
     if (res.ok) {
       const data = await res.json();
       if (data && data.batches && data.students) {
-        portalData = data;
+        store.portalData = data;
         savePortalData();
         renderAdminView();
         alert("✅ Successfully pulled the latest data from your Google Drive database!");
@@ -1996,8 +2785,8 @@ async function pullDataFromGoogleDrive() {
 }
 
 function exportDatabaseFile() {
-  if (!portalData) return;
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(portalData, null, 2));
+  if (!store.portalData) return;
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(store.portalData, null, 2));
   const dlAnchorElem = document.createElement('a');
   const dateStr = new Date().toISOString().split('T')[0];
   dlAnchorElem.setAttribute("href", dataStr);
@@ -2014,7 +2803,7 @@ function importDatabaseFile(event) {
     try {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.students && parsed.batches) {
-        portalData = parsed;
+        store.portalData = parsed;
         savePortalData();
         renderAdminView();
         alert("✅ Database restored successfully from backup file!");
@@ -2032,12 +2821,12 @@ function importDatabaseFile(event) {
 
 // Student Table & Batch Filter
 function filterStudentsByBatch(batchId) {
-  currentBatchFilter = batchId;
+  store.currentBatchFilter = batchId;
   renderAdminStudentsTable();
 }
 
 function filterStudents(status) {
-  currentFilter = status;
+  store.currentFilter = status;
   document.querySelectorAll('.student-filter-pill').forEach(btn => {
     if (btn.innerText.trim() === status) {
       btn.className = "student-filter-pill px-3 py-1.5 rounded-lg bg-emerald-600 text-white";
@@ -2054,9 +2843,9 @@ function renderAdminStudentsTable() {
 
   const searchVal = (document.getElementById('admin-student-search')?.value || '').toLowerCase().trim();
 
-  let filtered = portalData.students.filter(s => {
-    if (currentFilter !== 'ALL' && s.status !== currentFilter) return false;
-    if (currentBatchFilter !== 'ALL' && s.batchId !== currentBatchFilter) return false;
+  let filtered = store.portalData.students.filter(s => {
+    if (store.currentFilter !== 'ALL' && s.status !== store.currentFilter) return false;
+    if (store.currentBatchFilter !== 'ALL' && s.batchId !== store.currentBatchFilter) return false;
     if (searchVal) {
       const matchName = s.name.toLowerCase().includes(searchVal);
       const matchId = s.id.toLowerCase().includes(searchVal);
@@ -2073,7 +2862,7 @@ function renderAdminStudentsTable() {
   }
 
   tbody.innerHTML = filtered.map(st => {
-    const batch = portalData.batches.find(b => b.id === st.batchId) || { name: 'Custom Batch', meetUrl: '#' };
+    const batch = store.portalData.batches.find(b => b.id === st.batchId) || { name: 'Custom Batch', meetUrl: '#' };
     const daysLeft = calculateDaysRemaining(st.validUntil);
 
     let statusPill = '';
@@ -2133,8 +2922,8 @@ function renderAdminBatchesGrid() {
 
   renderAdminLiveObserverGrid();
 
-  container.innerHTML = portalData.batches.map(b => {
-    const enrolledStudents = portalData.students.filter(s => s.batchId === b.id);
+  container.innerHTML = store.portalData.batches.map(b => {
+    const enrolledStudents = store.portalData.students.filter(s => s.batchId === b.id);
     const capacity = b.capacity || 15;
     const activeCount = enrolledStudents.filter(s => s.status === 'ACTIVE').length;
     const dueCount = enrolledStudents.filter(s => s.status !== 'ACTIVE').length;
@@ -2231,12 +3020,12 @@ function renderAdminBatchesGrid() {
 
 function renderAdminLiveObserverGrid() {
   const container = document.getElementById('admin-live-observer-grid');
-  if (!container || !portalData) return;
+  if (!container || !store.portalData) return;
 
-  container.innerHTML = portalData.batches.map(b => {
-    const teacher = portalData.staff ? portalData.staff.find(s => s.id === b.teacherId) : null;
+  container.innerHTML = store.portalData.batches.map(b => {
+    const teacher = store.portalData.staff ? store.portalData.staff.find(s => s.id === b.teacherId) : null;
     const teacherName = teacher ? teacher.name : b.teacher;
-    const enrolled = portalData.students.filter(s => s.batchId === b.id).length;
+    const enrolled = store.portalData.students.filter(s => s.batchId === b.id).length;
 
     return `
       <div class="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 flex flex-col justify-between space-y-3 hover:bg-white/15 transition">
@@ -2273,7 +3062,7 @@ function adminJoinLiveClass(batchId) {
 // ==========================================
 function renderAdminCredentialsTable() {
   const tbody = document.getElementById('admin-credentials-tbody');
-  if (!tbody || !portalData) return;
+  if (!tbody || !store.portalData) return;
 
   const search = (document.getElementById('admin-cred-search')?.value || '').toLowerCase().trim();
   const filter = document.getElementById('admin-cred-filter')?.value || 'ALL';
@@ -2282,7 +3071,7 @@ function renderAdminCredentialsTable() {
 
   // 1. Staff
   if (filter === 'ALL' || filter === 'STAFF') {
-    (portalData.staff || []).forEach(st => {
+    (store.portalData.staff || []).forEach(st => {
       const matchSearch = !search || 
         st.name.toLowerCase().includes(search) || 
         st.id.toLowerCase().includes(search) || 
@@ -2306,7 +3095,7 @@ function renderAdminCredentialsTable() {
 
   // 2. Students
   if (filter === 'ALL' || filter === 'STUDENTS') {
-    (portalData.students || []).forEach(s => {
+    (store.portalData.students || []).forEach(s => {
       const matchSearch = !search || 
         s.name.toLowerCase().includes(search) || 
         s.id.toLowerCase().includes(search) || 
@@ -2314,7 +3103,7 @@ function renderAdminCredentialsTable() {
         s.email.toLowerCase().includes(search);
 
       if (matchSearch) {
-        const batch = portalData.batches.find(b => b.id === s.batchId);
+        const batch = store.portalData.batches.find(b => b.id === s.batchId);
         rows.push({
           type: 'student',
           badge: '<span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">Student</span>',
@@ -2369,9 +3158,9 @@ function renderAdminCredentialsTable() {
 function openEditUserPasswordModal(userType, userId) {
   let user = null;
   if (userType === 'staff') {
-    user = portalData.staff ? portalData.staff.find(s => s.id === userId) : null;
+    user = store.portalData.staff ? store.portalData.staff.find(s => s.id === userId) : null;
   } else {
-    user = portalData.students ? portalData.students.find(s => s.id === userId) : null;
+    user = store.portalData.students ? store.portalData.students.find(s => s.id === userId) : null;
   }
   if (!user) return;
 
@@ -2419,9 +3208,9 @@ function saveUserPasswordChange(event) {
 
   let user = null;
   if (userType === 'staff') {
-    user = portalData.staff ? portalData.staff.find(s => s.id === userId) : null;
+    user = store.portalData.staff ? store.portalData.staff.find(s => s.id === userId) : null;
   } else {
-    user = portalData.students ? portalData.students.find(s => s.id === userId) : null;
+    user = store.portalData.students ? store.portalData.students.find(s => s.id === userId) : null;
   }
 
   if (!user) {
@@ -2446,264 +3235,7 @@ function saveUserPasswordChange(event) {
   alert(`✅ Password Updated Successfully!\n\nUser: ${user.name} (${user.id})\nNew Password: ${newPass}\n\nYou can now send the updated password to the user via WhatsApp.`);
 }
 
-function updateBatchDropdowns() {
-  if (!portalData || !portalData.batches) return;
 
-  const filterSelect = document.getElementById('admin-batch-filter');
-  if (filterSelect) {
-    const currentVal = filterSelect.value || 'ALL';
-    filterSelect.innerHTML = `<option value="ALL">All Batches (${portalData.students.length} Students)</option>` +
-      portalData.batches.map(b => {
-        const enrolledCount = portalData.students.filter(s => s.batchId === b.id).length;
-        const capacity = b.capacity || 15;
-        return `<option value="${b.id}" ${currentVal === b.id ? 'selected' : ''}>${b.name} (${enrolledCount}/${capacity} Students) - ₹${b.monthlyFee}/mo</option>`;
-      }).join('');
-  }
-
-  const newStBatchSelect = document.getElementById('new-st-batch');
-  if (newStBatchSelect) {
-    newStBatchSelect.innerHTML = portalData.batches.map(b => {
-      return `<option value="${b.id}" data-fee="${b.monthlyFee}">${b.name} (${formatTime12Hour(b.time)}) - ₹${b.monthlyFee}/mo</option>`;
-    }).join('');
-
-    newStBatchSelect.onchange = function() {
-      const selected = newStBatchSelect.options[newStBatchSelect.selectedIndex];
-      const fee = selected.getAttribute('data-fee');
-      const feeInput = document.getElementById('new-st-fee');
-      if (feeInput && fee) feeInput.value = fee;
-    };
-  }
-}
-
-// Batch Details & Roster Manager Modal
-function openBatchRosterModal(batchId) {
-  activeRosterBatchId = batchId;
-  const batch = portalData.batches.find(b => b.id === batchId);
-  if (!batch) return;
-
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
-  const capacity = batch.capacity || 15;
-  const activeCount = enrolled.filter(s => s.status === 'ACTIVE').length;
-  const overdueCount = enrolled.filter(s => s.status !== 'ACTIVE').length;
-
-  const collected = activeCount * batch.monthlyFee;
-  const pending = overdueCount * batch.monthlyFee;
-
-  document.getElementById('roster-modal-title').innerText = batch.name;
-  document.getElementById('roster-modal-grade').innerText = batch.grade;
-  document.getElementById('roster-modal-schedule').innerText = `${batch.days.join(', ')} @ ${formatTime12Hour(batch.time)} • Faculty: ${batch.teacher}`;
-  document.getElementById('roster-modal-meet-url').innerText = batch.meetUrl;
-
-  document.getElementById('roster-modal-capacity').innerText = `${enrolled.length} / ${capacity} Students ${enrolled.length >= capacity ? '(FULL)' : `(${capacity - enrolled.length} Vacancies)`}`;
-  document.getElementById('roster-modal-capacity-bar').style.width = `${Math.min(100, Math.round((enrolled.length / capacity) * 100))}%`;
-  document.getElementById('roster-modal-fee').innerText = `₹${batch.monthlyFee.toLocaleString('en-IN')} / mo`;
-  document.getElementById('roster-modal-collected').innerText = `₹${collected.toLocaleString('en-IN')}`;
-  document.getElementById('roster-modal-active-count').innerText = `${activeCount} Paid Students`;
-  document.getElementById('roster-modal-pending').innerText = `₹${pending.toLocaleString('en-IN')}`;
-  document.getElementById('roster-modal-overdue-count').innerText = `${overdueCount} Overdue / Suspended`;
-
-  document.getElementById('roster-btn-dispatch-meet').onclick = () => dispatch15MinToBatch(batchId);
-  document.getElementById('roster-btn-whatsapp-remind').onclick = () => sendBatchWhatsAppFeeNotice(batchId);
-  document.getElementById('roster-btn-enroll-student').onclick = () => {
-    closeBatchRosterModal();
-    openAddStudentModalForBatch(batchId);
-  };
-
-  const tbody = document.getElementById('roster-modal-students-tbody');
-  if (enrolled.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 italic">No students currently enrolled in this batch. Click '+ Enroll Student in this Batch' above.</td></tr>`;
-  } else {
-    tbody.innerHTML = enrolled.map(st => {
-      const daysLeft = calculateDaysRemaining(st.validUntil);
-      let statusPill = '';
-      if (st.status === 'ACTIVE') {
-        statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">ACTIVE</span>`;
-      } else if (st.status === 'DUE_SOON') {
-        statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800">DUE SOON (${daysLeft}d)</span>`;
-      } else {
-        statusPill = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800">SUSPENDED</span>`;
-      }
-
-      return `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="py-3 px-4">
-            <div class="font-bold text-slate-900">${st.name}</div>
-            <div class="text-[10px] font-mono text-slate-400">${st.id}</div>
-          </td>
-          <td class="py-3 px-4">
-            <div class="text-slate-700">${st.phone}</div>
-            <div class="text-[10px] text-slate-400">${st.email}</div>
-          </td>
-          <td class="py-3 px-4 font-mono font-bold text-slate-900">₹${st.monthlyFee.toLocaleString('en-IN')}</td>
-          <td class="py-3 px-4">
-            <div class="font-mono text-slate-700">${st.validUntil}</div>
-            <div class="text-[10px] ${daysLeft > 0 ? 'text-slate-400' : 'text-rose-600 font-bold'}">${daysLeft > 0 ? daysLeft + ' days' : 'Expired'}</div>
-          </td>
-          <td class="py-3 px-4">${statusPill}</td>
-          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-            <button onclick="openRecordOfflineFeeModal('${st.id}')" title="Record Fee Payment (Mark Paid)" class="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
-              <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
-            </button>
-            <button onclick="send15MinMeetLink('${st.id}')" title="Send Meet Link on WhatsApp" class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
-              <i data-lucide="send" class="w-3.5 h-3.5"></i>
-            </button>
-            <button onclick="sendWhatsAppWarning('${st.id}')" title="Send WhatsApp Fee Warning" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-              <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-            </button>
-            <button onclick="toggleStudentStatus('${st.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${st.status === 'SUSPENDED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 border-slate-200'}">
-              ${st.status === 'SUSPENDED' ? 'Reactivate' : 'Suspend'}
-            </button>
-          </td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  document.getElementById('batch-roster-modal').classList.remove('hidden');
-  refreshLucide();
-}
-
-
-
-function closeBatchRosterModal() {
-  document.getElementById('batch-roster-modal').classList.add('hidden');
-  activeRosterBatchId = null;
-}
-
-// Clipboard Helper
-function copyTextToClipboard(text, successMsg) {
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(() => {
-      alert(successMsg);
-    }).catch(() => {
-      prompt("Copy to clipboard (Ctrl+C, Enter):", text);
-    });
-  } else {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.left = "-999999px";
-    textArea.style.top = "-999999px";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    try {
-      document.execCommand('copy');
-      alert(successMsg);
-    } catch (err) {
-      prompt("Copy to clipboard (Ctrl+C, Enter):", text);
-    }
-    document.body.removeChild(textArea);
-  }
-}
-
-// Copy Batch Whitelist from Admin Roster
-function copyBatchWhitelistFromRoster() {
-  if (!activeRosterBatchId || !portalData) return;
-  const enrolled = portalData.students.filter(s => s.batchId === activeRosterBatchId);
-  if (!enrolled.length) {
-    alert("No students currently enrolled in this batch.");
-    return;
-  }
-  const emailList = enrolled.map(s => s.email).filter(Boolean).join(', ');
-  const batch = portalData.batches.find(b => b.id === activeRosterBatchId);
-  const batchName = batch ? batch.name : 'Batch';
-  
-  copyTextToClipboard(
-    emailList,
-    `📋 Successfully copied ${enrolled.length} student emails for ${batchName}!\n\nGuest Emails:\n${emailList}\n\n👉 Next Steps to Lock Google Meet:\n1. Open Google Calendar / Google Meet\n2. Click 'Add Guests' and Paste (Ctrl+V) these emails\n3. In Google Meet Settings, turn Quick Access OFF (Restricted Mode).\n\nNow ONLY these ${enrolled.length} students can enter!`
-  );
-}
-
-// Copy Batch Whitelist from Staff Attendance View
-function copyStaffCurrentBatchEmails() {
-  if (!portalData) return;
-  const batchSelect = document.getElementById('staff-att-batch-select');
-  const batchId = batchSelect ? batchSelect.value : null;
-  if (!batchId) return;
-
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
-  if (!enrolled.length) {
-    alert("No students found in this batch.");
-    return;
-  }
-  const emailList = enrolled.map(s => s.email).filter(Boolean).join(', ');
-  const batch = portalData.batches.find(b => b.id === batchId);
-  const batchName = batch ? batch.name : 'Class';
-
-  copyTextToClipboard(
-    emailList,
-    `📋 Successfully copied ${enrolled.length} student emails for ${batchName}!\n\nGuest Emails:\n${emailList}\n\n👉 Paste into Google Calendar / Google Meet 'Add Guests' box.\nOnly students signing in with these emails will be admitted to class!`
-  );
-}
-
-// Security Guide Modal Controllers
-function openMeetSecurityGuideModal() {
-  const m = document.getElementById('meet-security-guide-modal');
-  if (m) m.classList.remove('hidden');
-  refreshLucide();
-}
-
-
-
-function closeMeetSecurityGuideModal() {
-  const m = document.getElementById('meet-security-guide-modal');
-  if (m) m.classList.add('hidden');
-}
-
-// In-App Secure Live Classroom Controllers (Zero-Leakage WebRTC Room)
-function openInAppClassroom(batchId, role) {
-  const batch = portalData.batches.find(b => b.id === batchId);
-  if (!batch) return;
-
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
-
-  const titleEl = document.getElementById('classroom-modal-title');
-  if (titleEl) {
-    if (role === 'admin') {
-      titleEl.innerHTML = `${batch.name} <span class="ml-2 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">Super Admin Auditor</span>`;
-    } else {
-      titleEl.innerText = `${batch.name} (${formatTime12Hour(batch.time)})`;
-    }
-  }
-  
-  const headcountEl = document.getElementById('classroom-modal-headcount');
-  if (headcountEl) headcountEl.innerText = `Enrolled Roster: ${enrolled.length} Verified Students`;
-
-  const modal = document.getElementById('in-app-classroom-modal');
-  const iframe = document.getElementById('in-app-classroom-iframe');
-
-  // Generate deterministic secure room hash
-  const roomName = `SIMMATHS_Class_${batch.id.replace(/[^a-zA-Z0-9]/g, '_')}_2026`;
-  let userName = 'Student';
-  if (role === 'teacher') {
-    const st = portalData.staff ? portalData.staff.find(s => s.id === currentStaffId) : null;
-    userName = st ? `${st.name} (Faculty)` : 'Faculty Mentor';
-  } else if (role === 'admin') {
-    userName = 'Super Admin (EEYES Auditor)';
-  } else {
-    const stud = portalData.students ? portalData.students.find(s => s.id === currentStudentId) : null;
-    userName = stud ? `${stud.name} (Student)` : 'Student';
-  }
-
-  if (iframe) {
-    iframe.src = `https://meet.jit.si/${roomName}#userInfo.displayName="${encodeURIComponent(userName)}"&config.prejoinPageEnabled=false&config.disableDeepLinking=true&config.startWithAudioMuted=false`;
-  }
-
-  if (modal) modal.classList.remove('hidden');
-  refreshLucide();
-}
-
-
-
-function closeInAppClassroom() {
-  const modal = document.getElementById('in-app-classroom-modal');
-  const iframe = document.getElementById('in-app-classroom-iframe');
-  if (iframe) iframe.src = 'about:blank';
-  if (modal) modal.classList.add('hidden');
-}
-
-// Add / Edit Batch Modals
 function openAddBatchModal() {
   document.getElementById('edit-batch-id').value = '';
   document.getElementById('batch-form-title').innerHTML = `<i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i><span>Create New Training Batch</span>`;
@@ -2722,7 +3254,7 @@ function openAddBatchModal() {
 
 
 function openEditBatchModal(batchId) {
-  const batch = portalData.batches.find(b => b.id === batchId);
+  const batch = store.portalData.batches.find(b => b.id === batchId);
   if (!batch) return;
 
   document.getElementById('edit-batch-id').value = batch.id;
@@ -2765,7 +3297,7 @@ function handleSaveBatch(event) {
   const desc = document.getElementById('new-batch-desc').value.trim();
 
   if (editId) {
-    const batch = portalData.batches.find(b => b.id === editId);
+    const batch = store.portalData.batches.find(b => b.id === editId);
     if (batch) {
       batch.name = name;
       batch.grade = grade;
@@ -2793,7 +3325,7 @@ function handleSaveBatch(event) {
       capacity: capacity,
       description: desc || "Comprehensive mathematical training with faculty support."
     };
-    portalData.batches.push(newBatch);
+    store.portalData.batches.push(newBatch);
   }
 
   savePortalData();
@@ -2806,10 +3338,10 @@ function handleSaveBatch(event) {
 
 // Record Offline Fee
 function openRecordOfflineFeeModal(studentId) {
-  const student = portalData.students.find(s => s.id === studentId);
+  const student = store.portalData.students.find(s => s.id === studentId);
   if (!student) return;
 
-  const batch = portalData.batches.find(b => b.id === student.batchId) || { name: 'Batch' };
+  const batch = store.portalData.batches.find(b => b.id === student.batchId) || { name: 'Batch' };
 
   document.getElementById('fee-record-student-id').value = student.id;
   document.getElementById('fee-record-student-name').innerText = `${student.name} (${student.id})`;
@@ -2833,7 +3365,7 @@ function handleRecordFeeSubmit(event) {
   const amount = parseInt(document.getElementById('fee-record-amount').value, 10) || 1500;
   const method = document.getElementById('fee-record-method').value;
 
-  const student = portalData.students.find(s => s.id === studentId);
+  const student = store.portalData.students.find(s => s.id === studentId);
   if (!student) return;
 
   const now = new Date();
@@ -2856,8 +3388,8 @@ function handleRecordFeeSubmit(event) {
     status: "PAID"
   });
 
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
-  portalData.dispatchLogs.unshift({
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
+  store.portalData.dispatchLogs.unshift({
     id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
     timestamp: "Just Now",
     batchId: student.batchId,
@@ -2875,8 +3407,8 @@ function handleRecordFeeSubmit(event) {
   renderAdminView();
   renderStudentView();
 
-  if (activeRosterBatchId) {
-    openBatchRosterModal(activeRosterBatchId);
+  if (store.activeRosterBatchId) {
+    openBatchRosterModal(store.activeRosterBatchId);
   }
 
   openReceiptModal(txnId);
@@ -2884,10 +3416,10 @@ function handleRecordFeeSubmit(event) {
 
 // 15-Min Meet & WhatsApp Helpers
 function dispatch15MinToBatch(batchId) {
-  const batch = portalData.batches.find(b => b.id === batchId);
+  const batch = store.portalData.batches.find(b => b.id === batchId);
   if (!batch) return;
 
-  const enrolled = portalData.students.filter(s => s.batchId === batchId);
+  const enrolled = store.portalData.students.filter(s => s.batchId === batchId);
   if (enrolled.length === 0) {
     alert(`No students currently enrolled in ${batch.name}.`);
     return;
@@ -2898,12 +3430,12 @@ function dispatch15MinToBatch(batchId) {
   let sent = 0;
   let blocked = 0;
 
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
 
   enrolled.forEach(st => {
     if (st.status === 'ACTIVE' || st.status === 'DUE_SOON') {
       sent++;
-      portalData.dispatchLogs.unshift({
+      store.portalData.dispatchLogs.unshift({
         id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
         timestamp: timeStr,
         batchId: batchId,
@@ -2917,7 +3449,7 @@ function dispatch15MinToBatch(batchId) {
       });
     } else {
       blocked++;
-      portalData.dispatchLogs.unshift({
+      store.portalData.dispatchLogs.unshift({
         id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
         timestamp: timeStr,
         batchId: batchId,
@@ -2940,10 +3472,10 @@ function dispatch15MinToBatch(batchId) {
 }
 
 function sendBatchWhatsAppFeeNotice(batchId) {
-  const batch = portalData.batches.find(b => b.id === batchId);
+  const batch = store.portalData.batches.find(b => b.id === batchId);
   if (!batch) return;
 
-  const overdueStudents = portalData.students.filter(s => s.batchId === batchId && s.status !== 'ACTIVE');
+  const overdueStudents = store.portalData.students.filter(s => s.batchId === batchId && s.status !== 'ACTIVE');
   if (overdueStudents.length === 0) {
     alert(`Great! All students enrolled in [${batch.name}] have cleared their monthly tuition fee.`);
     return;
@@ -2959,7 +3491,7 @@ function openAddStudentModalForBatch(batchId) {
   const select = document.getElementById('new-st-batch');
   if (select) {
     select.value = batchId;
-    const batch = portalData.batches.find(b => b.id === batchId);
+    const batch = store.portalData.batches.find(b => b.id === batchId);
     if (batch) {
       document.getElementById('new-st-fee').value = batch.monthlyFee;
     }
@@ -2967,8 +3499,9 @@ function openAddStudentModalForBatch(batchId) {
 }
 
 function trigger15MinBroadcastSimulation() {
-  if (!portalData) return;
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
+  triggerServerDispatcher();
+  if (!store.portalData) return;
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
 
   const now = new Date();
   const timeStr = `Today @ ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -2976,12 +3509,12 @@ function trigger15MinBroadcastSimulation() {
   let sentCount = 0;
   let blockedCount = 0;
 
-  portalData.students.forEach(st => {
-    const batch = portalData.batches.find(b => b.id === st.batchId) || portalData.batches[0];
+  store.portalData.students.forEach(st => {
+    const batch = store.portalData.batches.find(b => b.id === st.batchId) || store.portalData.batches[0];
 
     if (st.status === 'ACTIVE' || st.status === 'DUE_SOON') {
       sentCount++;
-      portalData.dispatchLogs.unshift({
+      store.portalData.dispatchLogs.unshift({
         id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
         timestamp: timeStr,
         batchId: st.batchId,
@@ -2995,7 +3528,7 @@ function trigger15MinBroadcastSimulation() {
       });
     } else {
       blockedCount++;
-      portalData.dispatchLogs.unshift({
+      store.portalData.dispatchLogs.unshift({
         id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
         timestamp: timeStr,
         batchId: st.batchId,
@@ -3018,17 +3551,17 @@ function trigger15MinBroadcastSimulation() {
 }
 
 function send15MinMeetLink(studentId) {
-  const student = portalData.students.find(s => s.id === studentId);
+  const student = store.portalData.students.find(s => s.id === studentId);
   if (!student) return;
 
-  const batch = portalData.batches.find(b => b.id === student.batchId) || portalData.batches[0];
+  const batch = store.portalData.batches.find(b => b.id === student.batchId) || store.portalData.batches[0];
   const msg = `Hello ${student.name}, your SIMMATHS live class (${batch.name}) starts in 15 minutes! Click here to join: ${batch.meetUrl}`;
   const whatsappUrl = `https://wa.me/91${student.phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
   window.open(whatsappUrl, '_blank');
 }
 
 function sendWhatsAppWarning(studentId) {
-  const student = portalData.students.find(s => s.id === studentId);
+  const student = store.portalData.students.find(s => s.id === studentId);
   if (!student) return;
 
   const msg = `Dear ${student.name}, gentle reminder from SIMMATHS: Your monthly tuition fee of ₹${student.monthlyFee} is due. Please renew now to continue uninterrupted Google Meet live class access. Pay online or call 8590987327.`;
@@ -3037,7 +3570,7 @@ function sendWhatsAppWarning(studentId) {
 }
 
 function toggleStudentStatus(studentId) {
-  const student = portalData.students.find(s => s.id === studentId);
+  const student = store.portalData.students.find(s => s.id === studentId);
   if (!student) return;
 
   if (student.status === 'SUSPENDED') {
@@ -3054,372 +3587,12 @@ function toggleStudentStatus(studentId) {
   renderAdminView();
   renderStudentView();
 
-  if (activeRosterBatchId) {
-    openBatchRosterModal(activeRosterBatchId);
+  if (store.activeRosterBatchId) {
+    openBatchRosterModal(store.activeRosterBatchId);
   }
 }
 
 // Payment Gateway Modal
-function openPaymentGatewayModal() {
-  const student = portalData.students.find(s => s.id === currentStudentId) || portalData.students[0];
-  const batch = portalData.batches.find(b => b.id === student.batchId) || portalData.batches[0];
-
-  document.getElementById('pay-modal-batch-name').innerText = `${student.name} • ${batch.name}`;
-  document.getElementById('pay-modal-amount').innerText = `₹${student.monthlyFee.toLocaleString('en-IN')}`;
-
-  document.getElementById('payment-modal').classList.remove('hidden');
-  selectPayTab('upi');
-  refreshLucide();
-}
-
-
-
-function closePaymentGatewayModal() {
-  document.getElementById('payment-modal').classList.add('hidden');
-}
-
-function selectPayTab(tab) {
-  ['upi', 'card', 'nb'].forEach(t => {
-    const btn = document.getElementById(`pay-tab-${t}`);
-    if (btn) {
-      if (t === tab) {
-        btn.className = "py-2.5 px-3 rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-800 text-center";
-      } else {
-        btn.className = "py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-center";
-      }
-    }
-  });
-
-  const upiView = document.getElementById('pay-view-upi');
-  if (tab === 'upi') {
-    upiView.innerHTML = `
-      <div class="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-slate-300 flex items-center justify-center shadow-inner">
-        <svg class="w-full h-full text-slate-900" viewBox="0 0 100 100" fill="currentColor">
-          <path d="M10 10h30v30H10V10zm10 10h10v10H20V20zm40-10h30v30H60V10zm10 10h10v10H70V20zM10 60h30v30H10V60zm10 10h10v10H20V70zm40-10h10v10H60V60zm20 0h10v10H80V60zm-10 10h10v10H70V70zm10 10h10v10H80V80zm-20 0h10v10H60V80zm-10-30h10v10H50V50zm0 20h10v10H50V70zm-20-20h10v10H30V50zm20-20h10v10H50V30zm-20 0h10v10H30V30z"/>
-        </svg>
-      </div>
-      <div class="text-[11px] font-bold text-slate-600">Scan via GPay, PhonePe, Paytm, or BHIM UPI</div>
-      <div class="text-[10px] font-mono text-emerald-800 font-bold bg-emerald-50 py-1 px-2 rounded-lg border border-emerald-200 inline-block">
-        UPI ID: simmaths.eeyes@upi
-      </div>
-    `;
-  } else if (tab === 'card') {
-    upiView.innerHTML = `
-      <div class="space-y-3 text-left">
-        <div>
-          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Card Number</label>
-          <input type="text" placeholder="•••• •••• •••• 4242" value="4111 2222 3333 4242" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs">
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Expiry</label>
-            <input type="text" placeholder="MM/YY" value="12/28" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs">
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">CVV</label>
-            <input type="password" placeholder="•••" value="123" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs">
-          </div>
-        </div>
-      </div>
-    `;
-  } else {
-    upiView.innerHTML = `
-      <div class="space-y-2 text-left">
-        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Select Bank</label>
-        <select class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
-          <option>State Bank of India (SBI)</option>
-          <option>Federal Bank</option>
-          <option>HDFC Bank</option>
-          <option>ICICI Bank</option>
-          <option>Kerala Gramin Bank</option>
-        </select>
-      </div>
-    `;
-  }
-}
-
-function processFeePayment() {
-  const student = portalData.students.find(s => s.id === currentStudentId) || portalData.students[0];
-  
-  const now = new Date();
-  const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const nextMonthStr = nextMonth.toISOString().split('T')[0];
-  const todayStr = now.toISOString().split('T')[0];
-
-  const txnId = `TXN-SIM-${Math.floor(100000 + Math.random() * 900000)}`;
-
-  student.lastPaidDate = todayStr;
-  student.validUntil = nextMonthStr;
-  student.status = 'ACTIVE';
-
-  if (!student.paymentHistory) student.paymentHistory = [];
-  student.paymentHistory.unshift({
-    txnId: txnId,
-    date: todayStr,
-    amount: student.monthlyFee,
-    method: "UPI Instant Gateway",
-    status: "PAID"
-  });
-
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
-  portalData.dispatchLogs.unshift({
-    id: `LOG-${Math.floor(1000 + Math.random() * 9000)}`,
-    timestamp: "Just Now",
-    batchId: student.batchId,
-    studentName: student.name,
-    studentId: student.id,
-    type: "FEE_RENEWED",
-    channel: "PORTAL_PAYMENT",
-    meetUrl: "ACTIVE",
-    details: `Tuition fee renewal of ₹${student.monthlyFee} received (${txnId}). Google Meet live access extended until ${nextMonthStr}.`,
-    status: "SUCCESS"
-  });
-
-  savePortalData();
-  closePaymentGatewayModal();
-  renderStudentView();
-  renderAdminView();
-
-  openReceiptModal(txnId);
-}
-
-// Add Student Modal
-function openAddStudentModal() {
-  document.getElementById('add-student-modal').classList.remove('hidden');
-  updateBatchDropdowns();
-  refreshLucide();
-}
-
-
-
-function closeAddStudentModal() {
-  document.getElementById('add-student-modal').classList.add('hidden');
-}
-
-function handleCreateStudent(event) {
-  event.preventDefault();
-
-  const name = document.getElementById('new-st-name').value.trim();
-  const phone = document.getElementById('new-st-phone').value.trim();
-  const email = document.getElementById('new-st-email').value.trim();
-  const batchId = document.getElementById('new-st-batch').value;
-  const fee = parseInt(document.getElementById('new-st-fee').value, 10) || 1500;
-
-  const batch = portalData.batches.find(b => b.id === batchId);
-  const enrolledCount = portalData.students.filter(s => s.batchId === batchId).length;
-  const capacity = batch ? (batch.capacity || 15) : 15;
-
-  if (enrolledCount >= capacity) {
-    if (!confirm(`⚠️ Warning: Batch [${batch.name}] has already reached its maximum capacity of ${capacity} students. Do you still want to proceed and enroll?`)) {
-      return;
-    }
-  }
-
-  const nextNum = portalData.students.length + 101;
-  const newId = `SIM-${nextNum}`;
-
-  const now = new Date();
-  const validUntil = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const todayStr = now.toISOString().split('T')[0];
-
-  const newStudent = {
-    id: newId,
-    name: name,
-    phone: phone,
-    email: email,
-    password: "sim",
-    grade: batch ? batch.grade : "General Maths",
-    batchId: batchId,
-    monthlyFee: fee,
-    lastPaidDate: todayStr,
-    validUntil: validUntil,
-    status: "ACTIVE",
-    joinedDate: todayStr,
-    attendance: {
-      total: 1,
-      attended: 1,
-      missed: 0,
-      percentage: 100,
-      history: [{ date: todayStr, topic: "Batch Orientation & Basics", status: "PRESENT" }]
-    },
-    examResults: [],
-    paymentHistory: [
-      {
-        txnId: `TXN-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
-        date: todayStr,
-        amount: fee,
-        method: "Initial Enrollment",
-        status: "PAID"
-      }
-    ]
-  };
-
-  portalData.students.push(newStudent);
-  savePortalData();
-  closeAddStudentModal();
-  document.getElementById('add-student-form').reset();
-
-  renderAdminView();
-  renderStudentView();
-  alert(`✅ Student Enrolled Successfully!\n\nStudent ID: ${newId}\nName: ${name}\nGoogle Meet Batch: ${batch ? batch.name : ''}\nMonthly Fee: ₹${fee}`);
-}
-
-// Official Fee Receipt
-function openReceiptModal(txnId) {
-  const container = document.getElementById('printable-receipt-content');
-  if (!container) return;
-
-  let matchedStudent = null;
-  let matchedTxn = null;
-
-  for (const st of portalData.students) {
-    if (st.paymentHistory) {
-      const found = st.paymentHistory.find(tx => tx.txnId === txnId);
-      if (found) {
-        matchedStudent = st;
-        matchedTxn = found;
-        break;
-      }
-    }
-  }
-
-  if (!matchedStudent || !matchedTxn) {
-    matchedStudent = portalData.students[0];
-    matchedTxn = matchedStudent.paymentHistory[0] || {
-      txnId: txnId,
-      date: new Date().toISOString().split('T')[0],
-      amount: matchedStudent.monthlyFee,
-      method: "UPI Instant",
-      status: "PAID"
-    };
-  }
-
-  const batch = portalData.batches.find(b => b.id === matchedStudent.batchId) || { name: 'SIMMATHS Training Batch' };
-
-  container.innerHTML = `
-    <div class="border border-green-200 p-6 rounded-2xl bg-white shadow-sm space-y-4">
-      <div class="flex items-center justify-between border-b border-green-200 pb-4">
-        <div>
-          <h3 class="text-xl font-black font-heading text-emerald-950">SIMMATHS</h3>
-          <div class="text-[10px] text-slate-500 font-semibold">Online Maths Training by EEYES</div>
-          <div class="text-[9px] text-slate-400 mt-0.5">EEYES EXPORTS AND IMPORTS LLP &bull; GST Registered</div>
-        </div>
-        <div class="text-right">
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800">
-            OFFICIAL FEE RECEIPT
-          </span>
-          <div class="text-xs font-mono font-bold text-slate-800 mt-1">${matchedTxn.txnId}</div>
-          <div class="text-[10px] text-slate-500">Date: ${matchedTxn.date}</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4 py-2 text-xs">
-        <div>
-          <span class="text-slate-400 block text-[10px] uppercase font-bold">Student Details:</span>
-          <strong class="text-slate-900 block text-sm">${matchedStudent.name}</strong>
-          <div class="text-slate-600 font-mono">ID: ${matchedStudent.id}</div>
-          <div class="text-slate-600">📱 ${matchedStudent.phone}</div>
-          <div class="text-slate-600">✉️ ${matchedStudent.email}</div>
-        </div>
-        <div>
-          <span class="text-slate-400 block text-[10px] uppercase font-bold">Enrolled Course:</span>
-          <strong class="text-slate-900 block">${batch.name}</strong>
-          <div class="text-slate-600">Validity: Until ${formatDateReadable(matchedStudent.validUntil)}</div>
-          <div class="text-slate-600">Status: <strong class="text-emerald-700">PAID &amp; ACTIVE</strong></div>
-        </div>
-      </div>
-
-      <div class="border-t border-b border-slate-100 py-3">
-        <div class="flex justify-between items-center text-xs">
-          <span class="font-medium text-slate-700">1-Month Online Maths Tuition &amp; Google Meet Live Automation</span>
-          <span class="font-mono font-bold text-slate-900">₹${matchedTxn.amount.toLocaleString('en-IN')}.00</span>
-        </div>
-        <div class="flex justify-between items-center text-[11px] text-slate-500 mt-1">
-          <span>Payment Mode: ${matchedTxn.method}</span>
-          <span>Taxes (Included): ₹0.00</span>
-        </div>
-      </div>
-
-      <div class="flex justify-between items-center pt-2">
-        <div>
-          <div class="text-[10px] text-slate-400">Authorized by EEYES Educational Division</div>
-          <div class="text-[10px] text-emerald-800 font-bold">16/543, Panaparambil Buildings, Karimannoor, Thodupuzha</div>
-        </div>
-        <div class="text-right">
-          <span class="text-[10px] text-slate-400 block">Total Amount Paid</span>
-          <span class="text-2xl font-black font-heading text-emerald-800">₹${matchedTxn.amount.toLocaleString('en-IN')}</span>
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('receipt-modal').classList.remove('hidden');
-  refreshLucide();
-}
-
-
-
-function closeReceiptModal() {
-  document.getElementById('receipt-modal').classList.add('hidden');
-}
-
-// Periodic Countdown
-function startCountdownTimer() {
-  if (countdownInterval) clearInterval(countdownInterval);
-
-  let secondsToClass = 12 * 60;
-
-  countdownInterval = setInterval(() => {
-    secondsToClass--;
-    if (secondsToClass <= 0) {
-      secondsToClass = 15 * 60;
-    }
-
-    const mins = Math.floor(secondsToClass / 60);
-    const secs = secondsToClass % 60;
-    const badge = document.getElementById('meet-timer-badge');
-    if (badge && !badge.innerText.includes('RESTRICTED')) {
-      badge.innerText = `Class in ${mins}m ${String(secs).padStart(2, '0')}s`;
-    }
-  }, 1000);
-}
-
-// Event Listeners & Search
-function initEventListeners() {
-  const searchInput = document.getElementById('admin-student-search');
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      renderAdminStudentsTable();
-    });
-  }
-}
-
-// Helpers
-function calculateDaysRemaining(validUntilStr) {
-  if (!validUntilStr) return 0;
-  const target = new Date(validUntilStr);
-  const now = new Date();
-  const diffTime = target - now;
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-}
-
-function formatDateReadable(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function formatTime12Hour(time24) {
-  if (!time24) return '';
-  const [h, m] = time24.split(':').map(Number);
-  const period = h >= 12 ? 'PM' : 'AM';
-  const hour12 = h % 12 || 12;
-  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
-}
-
-/* =============================================================================
-   FACULTY / STAFF PROFILE MANAGEMENT & 5-MINUTE PRE-CLASS ALERT ENGINE
-   ============================================================================= */
 
 function openAddStaffModal() {
   const modal = document.getElementById('staff-profile-modal');
@@ -3433,7 +3606,7 @@ function openAddStaffModal() {
   document.getElementById('staff-modal-submit-text').innerText = 'Save Faculty Profile & Bank Details';
 
   // Dynamic next staff ID
-  const nextNum = (portalData.staff || []).length + 1;
+  const nextNum = (store.portalData.staff || []).length + 1;
   const nextId = `STAFF-0${nextNum}`;
   document.getElementById('staff-modal-username').value = `mentor${nextNum}`;
   document.getElementById('staff-modal-password').value = `sim`;
@@ -3449,9 +3622,9 @@ function openAddStaffModal() {
 
 function openEditStaffModal(staffId) {
   const modal = document.getElementById('staff-profile-modal');
-  if (!modal || !portalData || !portalData.staff) return;
+  if (!modal || !store.portalData || !store.portalData.staff) return;
 
-  const staff = portalData.staff.find(s => s.id === staffId);
+  const staff = store.portalData.staff.find(s => s.id === staffId);
   if (!staff) {
     alert('Faculty record not found.');
     return;
@@ -3499,9 +3672,9 @@ function openEditStaffModal(staffId) {
 
 function renderStaffModalBatchCheckboxes(selectedBatchIds) {
   const container = document.getElementById('staff-modal-batches-container');
-  if (!container || !portalData || !portalData.batches) return;
+  if (!container || !store.portalData || !store.portalData.batches) return;
 
-  container.innerHTML = portalData.batches.map(b => {
+  container.innerHTML = store.portalData.batches.map(b => {
     const isChecked = selectedBatchIds.includes(b.id) ? 'checked' : '';
     return `
       <label class="flex items-center gap-2.5 p-2 bg-white rounded-xl border border-slate-200 hover:border-emerald-300 cursor-pointer transition">
@@ -3522,8 +3695,8 @@ function closeStaffModal() {
 
 function saveStaffProfile(event) {
   event.preventDefault();
-  if (!portalData) return;
-  if (!portalData.staff) portalData.staff = [];
+  if (!store.portalData) return;
+  if (!store.portalData.staff) store.portalData.staff = [];
 
   const staffId = document.getElementById('staff-modal-id').value.trim();
   const name = document.getElementById('staff-modal-name').value.trim();
@@ -3561,7 +3734,7 @@ function saveStaffProfile(event) {
 
   if (staffId) {
     // EDIT EXISTING STAFF
-    const staff = portalData.staff.find(s => s.id === staffId);
+    const staff = store.portalData.staff.find(s => s.id === staffId);
     if (staff) {
       staff.name = name;
       staff.designation = designation;
@@ -3577,7 +3750,7 @@ function saveStaffProfile(event) {
     }
   } else {
     // CREATE NEW STAFF
-    const nextNum = portalData.staff.length + 1;
+    const nextNum = store.portalData.staff.length + 1;
     const newId = `STAFF-0${nextNum}`;
     const newStaff = {
       id: newId,
@@ -3597,15 +3770,15 @@ function saveStaffProfile(event) {
       bankDetails: bankDetailsObj,
       payoutHistory: []
     };
-    portalData.staff.push(newStaff);
+    store.portalData.staff.push(newStaff);
   }
 
   // Update Credentials list for Teacher
-  if (!portalData.credentials) portalData.credentials = [];
-  const credIndex = portalData.credentials.findIndex(c => c.username === username || (staffId && c.id === staffId));
+  if (!store.portalData.credentials) store.portalData.credentials = [];
+  const credIndex = store.portalData.credentials.findIndex(c => c.username === username || (staffId && c.id === staffId));
   const credObj = {
     role: "staff",
-    id: staffId || `STAFF-0${portalData.staff.length}`,
+    id: staffId || `STAFF-0${store.portalData.staff.length}`,
     username,
     password,
     name,
@@ -3613,13 +3786,13 @@ function saveStaffProfile(event) {
   };
 
   if (credIndex >= 0) {
-    portalData.credentials[credIndex] = credObj;
+    store.portalData.credentials[credIndex] = credObj;
   } else {
-    portalData.credentials.push(credObj);
+    store.portalData.credentials.push(credObj);
   }
 
   // Persist locally
-  localStorage.setItem('simmaths_portal_data', JSON.stringify(portalData));
+  localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
 
   // Sync to Cloud if Google Apps Script URL exists
   if (typeof syncToGoogleCloud === 'function' && localStorage.getItem('simmaths_google_api_url')) {
@@ -3629,27 +3802,27 @@ function saveStaffProfile(event) {
   closeStaffModal();
   renderAdminPayrollTable();
   if (typeof renderCredentialsTable === 'function') renderCredentialsTable();
-  if (currentRole === 'staff') renderStaffView();
+  if (store.currentRole === 'staff') renderStaffView();
 
   alert(`✅ Faculty profile for "${name}" saved successfully!
 Residential address and bank account recorded.`);
 }
 
 function deleteStaffMember(staffId) {
-  if (!portalData || !portalData.staff) return;
-  const staff = portalData.staff.find(s => s.id === staffId);
+  if (!store.portalData || !store.portalData.staff) return;
+  const staff = store.portalData.staff.find(s => s.id === staffId);
   if (!staff) return;
 
   const confirmDelete = confirm(`Are you sure you want to remove faculty member "${staff.name}" (${staff.id})?
 This action will also remove their scheduled allocations.`);
   if (!confirmDelete) return;
 
-  portalData.staff = portalData.staff.filter(s => s.id !== staffId);
-  if (portalData.credentials) {
-    portalData.credentials = portalData.credentials.filter(c => c.id !== staffId);
+  store.portalData.staff = store.portalData.staff.filter(s => s.id !== staffId);
+  if (store.portalData.credentials) {
+    store.portalData.credentials = store.portalData.credentials.filter(c => c.id !== staffId);
   }
 
-  localStorage.setItem('simmaths_portal_data', JSON.stringify(portalData));
+  localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
   renderAdminPayrollTable();
   if (typeof renderCredentialsTable === 'function') renderCredentialsTable();
 
@@ -3658,15 +3831,15 @@ This action will also remove their scheduled allocations.`);
 
 /* 5-MINUTE PRE-CLASS ALERT & WHATSAPP DISPATCH TO FACULTY */
 function sendTeacher5MinReminder(staffId) {
-  if (!portalData || !portalData.staff) return;
-  const staff = portalData.staff.find(s => s.id === staffId);
+  if (!store.portalData || !store.portalData.staff) return;
+  const staff = store.portalData.staff.find(s => s.id === staffId);
   if (!staff) {
     alert('Faculty not found.');
     return;
   }
 
-  const assigned = (staff.assignedBatches || []).map(bId => portalData.batches.find(b => b.id === bId)).filter(Boolean);
-  const targetBatch = assigned.length > 0 ? assigned[0] : (portalData.batches[0] || { name: 'Mathematics Live Class', meetUrl: 'https://meet.google.com/xyz-math-sim', time: '19:00' });
+  const assigned = (staff.assignedBatches || []).map(bId => store.portalData.batches.find(b => b.id === bId)).filter(Boolean);
+  const targetBatch = assigned.length > 0 ? assigned[0] : (store.portalData.batches[0] || { name: 'Mathematics Live Class', meetUrl: 'https://meet.google.com/xyz-math-sim', time: '19:00' });
 
   const cleanPhone = staff.phone.replace(/[^0-9]/g, '');
   const meetLink = targetBatch.meetUrl || 'https://meet.google.com/xyz-math-sim';
@@ -3677,7 +3850,7 @@ function sendTeacher5MinReminder(staffId) {
   const waUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(message)}`;
 
   // Log in dispatch logs
-  if (!portalData.dispatchLogs) portalData.dispatchLogs = [];
+  if (!store.portalData.dispatchLogs) store.portalData.dispatchLogs = [];
   const logEntry = {
     id: `DISP-FAC-${Math.floor(1000 + Math.random() * 9000)}`,
     timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
@@ -3688,9 +3861,9 @@ function sendTeacher5MinReminder(staffId) {
     batchName: targetBatch.name,
     meetUrl: meetLink
   };
-  portalData.dispatchLogs.unshift(logEntry);
+  store.portalData.dispatchLogs.unshift(logEntry);
 
-  localStorage.setItem('simmaths_portal_data', JSON.stringify(portalData));
+  localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
   renderAdminDispatchLogs();
 
   window.open(waUrl, '_blank');
@@ -3698,18 +3871,18 @@ function sendTeacher5MinReminder(staffId) {
 }
 
 function triggerAuto5MinTeacherAlerts() {
-  if (!portalData || !portalData.staff || portalData.staff.length === 0) {
+  if (!store.portalData || !store.portalData.staff || store.portalData.staff.length === 0) {
     alert('No active faculty members on record.');
     return;
   }
 
   let count = 0;
-  portalData.staff.forEach(st => {
+  store.portalData.staff.forEach(st => {
     if (st.assignedBatches && st.assignedBatches.length > 0) {
       count++;
       // Log each
-      const batch = portalData.batches.find(b => b.id === st.assignedBatches[0]) || portalData.batches[0];
-      portalData.dispatchLogs.unshift({
+      const batch = store.portalData.batches.find(b => b.id === st.assignedBatches[0]) || store.portalData.batches[0];
+      store.portalData.dispatchLogs.unshift({
         id: `DISP-AUTO-${Math.floor(1000 + Math.random() * 9000)}`,
         timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
         title: `Auto 5-Min Pre-Class Alert: ${st.name}`,
@@ -3722,20 +3895,159 @@ function triggerAuto5MinTeacherAlerts() {
     }
   });
 
-  localStorage.setItem('simmaths_portal_data', JSON.stringify(portalData));
+  localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
   renderAdminDispatchLogs();
   alert(`🔔 Automated 5-Minute Class Scanner triggered!\nDispatched pre-class alerts to ${count} active faculty mentors.`);
 }
 
 function triggerTeacherStudentWhatsAppReminder() {
-  if (!portalData || !currentStaffId) return;
-  const staff = portalData.staff.find(s => s.id === currentStaffId) || portalData.staff[0];
-  const assigned = (staff.assignedBatches || []).map(bId => portalData.batches.find(b => b.id === bId)).filter(Boolean);
-  const batch = assigned[0] || portalData.batches[0];
+  if (!store.portalData || !store.currentStaffId) return;
+  const staff = store.portalData.staff.find(s => s.id === store.currentStaffId) || store.portalData.staff[0];
+  const assigned = (staff.assignedBatches || []).map(bId => store.portalData.batches.find(b => b.id === bId)).filter(Boolean);
+  const batch = assigned[0] || store.portalData.batches[0];
 
-  const students = portalData.students.filter(s => s.batchId === batch.id);
+  const students = store.portalData.students.filter(s => s.batchId === batch.id);
   const meetUrl = batch.meetUrl || 'https://meet.google.com/xyz-math-sim';
   const msg = `🔔 *SIMMATHS CLASS STARTING IN 5 MINUTES!*\nBatch: *${batch.name}*\nTeacher: *${staff.name}*\nJoin Google Meet Now: ${meetUrl}`;
 
   window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
 }
+
+async function refreshWebsiteLeadsTab() {
+  const leads = await fetchWebsiteLeads();
+  store.websiteLeads = leads;
+  const newCount = leads.filter((l) => l.status === 'NEW').length;
+  const badge = document.getElementById('admin-leads-badge');
+  if (badge) {
+    badge.textContent = String(newCount);
+    badge.className = newCount > 0
+      ? 'px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black'
+      : 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black';
+  }
+  renderAdminLeadsTable();
+}
+
+function renderAdminLeadsTable() {
+  const tbody = document.getElementById('admin-leads-tbody');
+  if (!tbody) return;
+  const leads = store.websiteLeads || [];
+  if (!leads.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">No website inquiries recorded yet. Bookings submitted on the main website will appear here in real time.</td></tr>';
+    return;
+  }
+
+  const batchOptions = (store.portalData?.batches || []).map((b) =>
+    `<option value="${PORTAL_SEC.escapeHTML(b.id)}">${PORTAL_SEC.escapeHTML(b.name)}</option>`
+  ).join('');
+
+  tbody.innerHTML = leads.map((lead) => {
+    const statusBadge = lead.status === 'ENROLLED'
+      ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">ENROLLED</span>'
+      : lead.status === 'CONTACTED'
+        ? '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">CONTACTED</span>'
+        : '<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">NEW LEAD</span>';
+
+    const actionHtml = lead.status === 'ENROLLED'
+      ? '<span class="text-emerald-700 font-bold text-[11px]">✓ Added to Students</span>'
+      : `
+        <div class="flex items-center justify-end gap-1.5 flex-wrap">
+          <select id="lead-batch-${PORTAL_SEC.escapeHTML(lead.id)}" class="px-2 py-1 rounded-lg border border-slate-200 text-[10px] font-semibold bg-white">
+            ${batchOptions}
+          </select>
+          <button onclick="markWebsiteLeadStatus('${PORTAL_SEC.escapeHTML(lead.id)}', 'CONTACTED')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[10px] border border-amber-200 transition">
+            Mark Contacted
+          </button>
+          <button onclick="enrollWebsiteLead('${PORTAL_SEC.escapeHTML(lead.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] transition shadow-sm">
+            + Enroll Student
+          </button>
+        </div>
+      `;
+
+    return `
+      <tr class="hover:bg-emerald-50/40 transition">
+        <td class="py-3 px-4 font-mono text-[11px]">
+          <div class="font-bold text-slate-900">${PORTAL_SEC.escapeHTML(lead.id)}</div>
+          <div class="text-slate-400 text-[10px]">${PORTAL_SEC.escapeHTML(lead.createdAt || '')}</div>
+        </td>
+        <td class="py-3 px-4">
+          <div class="font-bold text-slate-900">${PORTAL_SEC.escapeHTML(lead.name)}</div>
+          <div class="text-[11px] text-slate-500">${PORTAL_SEC.escapeHTML(lead.phone)}${lead.email ? ' • ' + PORTAL_SEC.escapeHTML(lead.email) : ''}</div>
+        </td>
+        <td class="py-3 px-4">
+          <div class="font-semibold text-emerald-800">${PORTAL_SEC.escapeHTML(lead.topic)}</div>
+          <div class="text-[10px] text-slate-500">${PORTAL_SEC.escapeHTML(lead.userType)} &bull; ${PORTAL_SEC.escapeHTML(lead.preferredTime)}</div>
+        </td>
+        <td class="py-3 px-4">${statusBadge}</td>
+        <td class="py-3 px-4 text-right">${actionHtml}</td>
+      </tr>
+    `;
+  }).join('');
+  refreshLucide();
+}
+
+async function markWebsiteLeadStatus(leadId, status) {
+  const res = await updateWebsiteLeadStatus(leadId, status);
+  if (res && res.enrollments) {
+    store.websiteLeads = res.enrollments;
+    renderAdminLeadsTable();
+  }
+}
+
+async function enrollWebsiteLead(leadId) {
+  const sel = document.getElementById(`lead-batch-${leadId}`);
+  const batchId = sel ? sel.value : 'batch-10-cbse';
+  const res = await convertWebsiteLeadToStudent(leadId, batchId);
+  if (res && res.success && res.portalData) {
+    store.portalData = res.portalData;
+    store.websiteLeads = res.enrollments || [];
+    localStorage.setItem('simmaths_portal_data', JSON.stringify(store.portalData));
+    renderAdminView();
+    renderAdminLeadsTable();
+    alert(`✅ Enrolled as Student (${res.student.id}) cleanly via SIMMATHS API!`);
+  }
+}
+
+
+// --- portal/js/main.js ---
+/**
+ * SIMMATHS Decoupled Portal & Admin Entry Point
+ */
+// Expose global handlers for portal.html declarative UI callbacks
+Object.assign(window, { adminJoinLiveClass: typeof adminJoinLiveClass !== 'undefined' ? adminJoinLiveClass : undefined, backToLoginFromForgot: typeof backToLoginFromForgot !== 'undefined' ? backToLoginFromForgot : undefined, calculateDaysRemaining: typeof calculateDaysRemaining !== 'undefined' ? calculateDaysRemaining : undefined, closeAddBatchModal: typeof closeAddBatchModal !== 'undefined' ? closeAddBatchModal : undefined, closeAddStudentModal: typeof closeAddStudentModal !== 'undefined' ? closeAddStudentModal : undefined, closeBatchRosterModal: typeof closeBatchRosterModal !== 'undefined' ? closeBatchRosterModal : undefined, closeEditUserPasswordModal: typeof closeEditUserPasswordModal !== 'undefined' ? closeEditUserPasswordModal : undefined, closeForgotPasswordModal: typeof closeForgotPasswordModal !== 'undefined' ? closeForgotPasswordModal : undefined, closeInAppClassroom: typeof closeInAppClassroom !== 'undefined' ? closeInAppClassroom : undefined, closeLoginModal: typeof closeLoginModal !== 'undefined' ? closeLoginModal : undefined, closeMeetSecurityGuideModal: typeof closeMeetSecurityGuideModal !== 'undefined' ? closeMeetSecurityGuideModal : undefined, closePaymentGatewayModal: typeof closePaymentGatewayModal !== 'undefined' ? closePaymentGatewayModal : undefined, closeReceiptModal: typeof closeReceiptModal !== 'undefined' ? closeReceiptModal : undefined, closeRecordOfflineFeeModal: typeof closeRecordOfflineFeeModal !== 'undefined' ? closeRecordOfflineFeeModal : undefined, closeStaffModal: typeof closeStaffModal !== 'undefined' ? closeStaffModal : undefined, copyBatchWhitelistFromRoster: typeof copyBatchWhitelistFromRoster !== 'undefined' ? copyBatchWhitelistFromRoster : undefined, copySingleBatchWhitelist: typeof copySingleBatchWhitelist !== 'undefined' ? copySingleBatchWhitelist : undefined, copyStaffCurrentBatchEmails: typeof copyStaffCurrentBatchEmails !== 'undefined' ? copyStaffCurrentBatchEmails : undefined, copyTextToClipboard: typeof copyTextToClipboard !== 'undefined' ? copyTextToClipboard : undefined, deleteStaffMember: typeof deleteStaffMember !== 'undefined' ? deleteStaffMember : undefined, dispatch15MinToBatch: typeof dispatch15MinToBatch !== 'undefined' ? dispatch15MinToBatch : undefined, enrollWebsiteLead: typeof enrollWebsiteLead !== 'undefined' ? enrollWebsiteLead : undefined, exportDatabaseFile: typeof exportDatabaseFile !== 'undefined' ? exportDatabaseFile : undefined, filterStudents: typeof filterStudents !== 'undefined' ? filterStudents : undefined, filterStudentsByBatch: typeof filterStudentsByBatch !== 'undefined' ? filterStudentsByBatch : undefined, formatDateReadable: typeof formatDateReadable !== 'undefined' ? formatDateReadable : undefined, formatTime12Hour: typeof formatTime12Hour !== 'undefined' ? formatTime12Hour : undefined, generateRandomPassword: typeof generateRandomPassword !== 'undefined' ? generateRandomPassword : undefined, handleCreateStudent: typeof handleCreateStudent !== 'undefined' ? handleCreateStudent : undefined, handleLoginSubmit: typeof handleLoginSubmit !== 'undefined' ? handleLoginSubmit : undefined, handleRecordFeeSubmit: typeof handleRecordFeeSubmit !== 'undefined' ? handleRecordFeeSubmit : undefined, handleSaveBatch: typeof handleSaveBatch !== 'undefined' ? handleSaveBatch : undefined, hideAllPortalViews: typeof hideAllPortalViews !== 'undefined' ? hideAllPortalViews : undefined, importDatabaseFile: typeof importDatabaseFile !== 'undefined' ? importDatabaseFile : undefined, initEventListeners: typeof initEventListeners !== 'undefined' ? initEventListeners : undefined, logoutPortal: typeof logoutPortal !== 'undefined' ? logoutPortal : undefined, markAllAttendance: typeof markAllAttendance !== 'undefined' ? markAllAttendance : undefined, markWebsiteLeadStatus: typeof markWebsiteLeadStatus !== 'undefined' ? markWebsiteLeadStatus : undefined, openAddBatchModal: typeof openAddBatchModal !== 'undefined' ? openAddBatchModal : undefined, openAddStaffModal: typeof openAddStaffModal !== 'undefined' ? openAddStaffModal : undefined, openAddStudentModal: typeof openAddStudentModal !== 'undefined' ? openAddStudentModal : undefined, openAddStudentModalForBatch: typeof openAddStudentModalForBatch !== 'undefined' ? openAddStudentModalForBatch : undefined, openBatchRosterModal: typeof openBatchRosterModal !== 'undefined' ? openBatchRosterModal : undefined, openEditBatchModal: typeof openEditBatchModal !== 'undefined' ? openEditBatchModal : undefined, openEditStaffModal: typeof openEditStaffModal !== 'undefined' ? openEditStaffModal : undefined, openEditUserPasswordModal: typeof openEditUserPasswordModal !== 'undefined' ? openEditUserPasswordModal : undefined, openForgotPasswordModal: typeof openForgotPasswordModal !== 'undefined' ? openForgotPasswordModal : undefined, openInAppClassroom: typeof openInAppClassroom !== 'undefined' ? openInAppClassroom : undefined, openLoginModal: typeof openLoginModal !== 'undefined' ? openLoginModal : undefined, openMeetSecurityGuideModal: typeof openMeetSecurityGuideModal !== 'undefined' ? openMeetSecurityGuideModal : undefined, openPaymentGatewayModal: typeof openPaymentGatewayModal !== 'undefined' ? openPaymentGatewayModal : undefined, openReceiptModal: typeof openReceiptModal !== 'undefined' ? openReceiptModal : undefined, openReceiptModalForStudent: typeof openReceiptModalForStudent !== 'undefined' ? openReceiptModalForStudent : undefined, openRecordOfflineFeeModal: typeof openRecordOfflineFeeModal !== 'undefined' ? openRecordOfflineFeeModal : undefined, processFeePayment: typeof processFeePayment !== 'undefined' ? processFeePayment : undefined, pullDataFromGoogleDrive: typeof pullDataFromGoogleDrive !== 'undefined' ? pullDataFromGoogleDrive : undefined, quickFillAndLogin: typeof quickFillAndLogin !== 'undefined' ? quickFillAndLogin : undefined, recordStaffPayout: typeof recordStaffPayout !== 'undefined' ? recordStaffPayout : undefined, refreshLucide: typeof refreshLucide !== 'undefined' ? refreshLucide : undefined, refreshWebsiteLeadsTab: typeof refreshWebsiteLeadsTab !== 'undefined' ? refreshWebsiteLeadsTab : undefined, renderAdminBatchesGrid: typeof renderAdminBatchesGrid !== 'undefined' ? renderAdminBatchesGrid : undefined, renderAdminCloudTab: typeof renderAdminCloudTab !== 'undefined' ? renderAdminCloudTab : undefined, renderAdminCredentialsTable: typeof renderAdminCredentialsTable !== 'undefined' ? renderAdminCredentialsTable : undefined, renderAdminDispatchLogs: typeof renderAdminDispatchLogs !== 'undefined' ? renderAdminDispatchLogs : undefined, renderAdminLeadsTable: typeof renderAdminLeadsTable !== 'undefined' ? renderAdminLeadsTable : undefined, renderAdminLiveObserverGrid: typeof renderAdminLiveObserverGrid !== 'undefined' ? renderAdminLiveObserverGrid : undefined, renderAdminPayrollTable: typeof renderAdminPayrollTable !== 'undefined' ? renderAdminPayrollTable : undefined, renderAdminStudentsTable: typeof renderAdminStudentsTable !== 'undefined' ? renderAdminStudentsTable : undefined, renderAdminView: typeof renderAdminView !== 'undefined' ? renderAdminView : undefined, renderStaffAttendanceRoster: typeof renderStaffAttendanceRoster !== 'undefined' ? renderStaffAttendanceRoster : undefined, renderStaffModalBatchCheckboxes: typeof renderStaffModalBatchCheckboxes !== 'undefined' ? renderStaffModalBatchCheckboxes : undefined, renderStaffView: typeof renderStaffView !== 'undefined' ? renderStaffView : undefined, renderStudentAcademicDetails: typeof renderStudentAcademicDetails !== 'undefined' ? renderStudentAcademicDetails : undefined, renderStudentReceipts: typeof renderStudentReceipts !== 'undefined' ? renderStudentReceipts : undefined, renderStudentView: typeof renderStudentView !== 'undefined' ? renderStudentView : undefined, saveAttendanceRegister: typeof saveAttendanceRegister !== 'undefined' ? saveAttendanceRegister : undefined, saveGoogleApiUrl: typeof saveGoogleApiUrl !== 'undefined' ? saveGoogleApiUrl : undefined, saveStaffProfile: typeof saveStaffProfile !== 'undefined' ? saveStaffProfile : undefined, saveUserPasswordChange: typeof saveUserPasswordChange !== 'undefined' ? saveUserPasswordChange : undefined, searchForgotPasswordAccount: typeof searchForgotPasswordAccount !== 'undefined' ? searchForgotPasswordAccount : undefined, selectFacultyDemo: typeof selectFacultyDemo !== 'undefined' ? selectFacultyDemo : undefined, selectLoginTab: typeof selectLoginTab !== 'undefined' ? selectLoginTab : undefined, selectPayTab: typeof selectPayTab !== 'undefined' ? selectPayTab : undefined, selectStaffBatchForRegister: typeof selectStaffBatchForRegister !== 'undefined' ? selectStaffBatchForRegister : undefined, selectStudentDemo: typeof selectStudentDemo !== 'undefined' ? selectStudentDemo : undefined, send15MinMeetLink: typeof send15MinMeetLink !== 'undefined' ? send15MinMeetLink : undefined, sendAbsenceWhatsAppNotices: typeof sendAbsenceWhatsAppNotices !== 'undefined' ? sendAbsenceWhatsAppNotices : undefined, sendBatchWhatsAppFeeNotice: typeof sendBatchWhatsAppFeeNotice !== 'undefined' ? sendBatchWhatsAppFeeNotice : undefined, sendTeacher5MinReminder: typeof sendTeacher5MinReminder !== 'undefined' ? sendTeacher5MinReminder : undefined, sendWhatsAppWarning: typeof sendWhatsAppWarning !== 'undefined' ? sendWhatsAppWarning : undefined, setStudentAttendanceStatus: typeof setStudentAttendanceStatus !== 'undefined' ? setStudentAttendanceStatus : undefined, showLoginError: typeof showLoginError !== 'undefined' ? showLoginError : undefined, startCountdownTimer: typeof startCountdownTimer !== 'undefined' ? startCountdownTimer : undefined, switchAdminTab: typeof switchAdminTab !== 'undefined' ? switchAdminTab : undefined, switchPortalView: typeof switchPortalView !== 'undefined' ? switchPortalView : undefined, syncDataToGoogleDrive: typeof syncDataToGoogleDrive !== 'undefined' ? syncDataToGoogleDrive : undefined, toggleLoginPasswordVisibility: typeof toggleLoginPasswordVisibility !== 'undefined' ? toggleLoginPasswordVisibility : undefined, toggleStudentStatus: typeof toggleStudentStatus !== 'undefined' ? toggleStudentStatus : undefined, trigger15MinBroadcastSimulation: typeof trigger15MinBroadcastSimulation !== 'undefined' ? trigger15MinBroadcastSimulation : undefined, triggerAuto5MinTeacherAlerts: typeof triggerAuto5MinTeacherAlerts !== 'undefined' ? triggerAuto5MinTeacherAlerts : undefined, triggerTeacherStudentWhatsAppReminder: typeof triggerTeacherStudentWhatsAppReminder !== 'undefined' ? triggerTeacherStudentWhatsAppReminder : undefined, updateBatchDropdowns: typeof updateBatchDropdowns !== 'undefined' ? updateBatchDropdowns : undefined, updateHeaderUserBadge: typeof updateHeaderUserBadge !== 'undefined' ? updateHeaderUserBadge : undefined });
+
+async function bootSimmathsPortal() {
+  await loadPortalData();
+  initEventListeners();
+  updateBatchDropdowns();
+
+  const savedSession = localStorage.getItem('simmaths_active_session');
+  if (savedSession) {
+    try {
+      store.activeSession = JSON.parse(savedSession);
+      updateHeaderUserBadge(store.activeSession);
+      if (store.activeSession.role === 'staff') {
+        store.currentStaffId = store.activeSession.id;
+        switchPortalView('staff');
+      } else if (store.activeSession.role === 'admin') {
+        switchPortalView('admin');
+      } else {
+        store.currentStudentId = store.activeSession.id;
+        switchPortalView('student');
+      }
+      closeLoginModal();
+    } catch (e) {
+      console.warn('Could not parse saved session', e);
+      logoutPortal();
+    }
+  } else {
+    hideAllPortalViews();
+    openLoginModal();
+  }
+
+  checkUrlParams();
+  startCountdownTimer();
+  refreshLucide();
+}
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', bootSimmathsPortal); } else { bootSimmathsPortal(); }
+
+})();

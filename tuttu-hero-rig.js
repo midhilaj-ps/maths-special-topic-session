@@ -40,7 +40,7 @@ function initTuttuSwordCinematicFX() {
   function resize() {
     const targetEl = heroSection || canvas;
     const rect = targetEl.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, SIMMATHS_IS_MOBILE() ? 1.35 : 2); // Adaptive HiDPI clarity (prevents 3x mobile lag)
+    dpr = Math.min(window.devicePixelRatio || 1, SIMMATHS_IS_MOBILE() ? 1.15 : 2); // Adaptive HiDPI clarity (prevents 3x mobile lag)
     W = rect.width || window.innerWidth || 1280;
     H = rect.height || 700;
     canvas.width = Math.floor(W * dpr);
@@ -772,12 +772,15 @@ function initTuttuSwordCinematicFX() {
 
   let tuttuHeroActive = true;
   let tuttuHeroRaf = 0;
+  let lastFrameMs = performance.now();
 
-  function frame() {
+  function frame(now) {
     tuttuHeroRaf = 0;
     if (!tuttuHeroActive) return;
     tuttuHeroRaf = requestAnimationFrame(frame);
-    const dt = 0.0167;
+    const curMs = now || performance.now();
+    const dt = Math.min(0.045, Math.max(0.008, (curMs - lastFrameMs) / 1000));
+    lastFrameMs = curMs;
     globalTime += dt;
     blinkTimer += dt;
 
@@ -1275,6 +1278,7 @@ function initTuttuSwordCinematicFX() {
   observeViewportActive(heroSection || canvas, (active) => {
     tuttuHeroActive = active;
     if (tuttuHeroActive && !tuttuHeroRaf) {
+      lastFrameMs = performance.now();
       tuttuHeroRaf = requestAnimationFrame(frame);
     }
   });

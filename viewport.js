@@ -84,6 +84,7 @@ function initScrollReveal() {
 }
 
 function initCursorReactiveCards() {
+  if (window.innerWidth < 768 || (window.matchMedia && window.matchMedia('(hover: none)').matches)) return;
   const cards = document.querySelectorAll('.reactive-card, .story-card, .glass-card, .topic-card, .blended-glass-card');
   if (!cards.length) return;
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,6 +128,7 @@ function initCursorReactiveCards() {
    ============================================================================ */
 
 function initPixelRevealContent() {
+  if (window.innerWidth < 768) return;
   const hosts = document.querySelectorAll('[data-pixel-reveal="true"]');
   if (!hosts.length) return;
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

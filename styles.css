@@ -134,7 +134,9 @@ h1, h2, h3, h4, .font-heading {
 
 .marquee-content {
   display: inline-flex;
-  animation: marquee 28s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: marquee 18s linear infinite;
 }
 
 .marquee-content:hover {
@@ -142,8 +144,8 @@ h1, h2, h3, h4, .font-heading {
 }
 
 @keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 /* Mathematical AI Particle Canvas */
@@ -636,6 +638,18 @@ button:active, a[class*="rounded"]:active {
   [class*="backdrop-blur"] {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+  }
+  .reactive-card {
+    transform-style: flat !important;
+  }
+  .pixel-reveal-grid {
+    display: none !important;
+  }
+  .marquee-content {
+    animation-duration: 15s;
+  }
+  .floating-symbol {
+    animation: none !important;
   }
   .ninja-rig-glow {
     filter: none !important;

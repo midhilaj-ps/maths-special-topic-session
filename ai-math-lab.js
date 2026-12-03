@@ -531,19 +531,25 @@ function initInteractive3DObjects() {
 
   let solidActive = false;
   let solidRafId = 0;
+  let lastSolidMs = performance.now();
 
-  const renderLoop = () => {
+  const renderLoop = (now) => {
     solidRafId = 0;
     if (!solidActive) return;
+    const curMs = now || performance.now();
+    const dt = Math.min(0.05, Math.max(0.008, (curMs - lastSolidMs) / 1000));
+    lastSolidMs = curMs;
+    const stepScale = dt * 60;
     const rect = canvas.getBoundingClientRect();
     const w = rect.width || 320;
     const h = rect.height || 260;
 
     if (!dragging) {
-      rotY += velY;
-      rotX += velX;
-      velY = velY * 0.94 + 0.0055 * 0.06;
-      velX = velX * 0.94 + 0.0018 * 0.06;
+      rotY += velY * stepScale;
+      rotX += velX * stepScale;
+      const decay = Math.pow(0.94, stepScale);
+      velY = velY * decay + 0.0055 * (1 - decay);
+      velX = velX * decay + 0.0018 * (1 - decay);
     }
 
     ctx.clearRect(0, 0, w, h);
@@ -625,6 +631,7 @@ function initInteractive3DObjects() {
   observeViewportActive(document.getElementById('interactive-3d-solids') || canvas, (active) => {
     solidActive = active;
     if (solidActive && !solidRafId) {
+      lastSolidMs = performance.now();
       solidRafId = requestAnimationFrame(renderLoop);
     }
   });

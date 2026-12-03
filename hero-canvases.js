@@ -15,7 +15,7 @@ function initLivingMathWaveCanvas() {
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, SIMMATHS_IS_MOBILE() ? 1.35 : 2);
+    const dpr = SIMMATHS_IS_MOBILE() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     W = rect.width || window.innerWidth;
     H = rect.height || 240;
     canvas.width = Math.floor(W * dpr);
@@ -59,13 +59,17 @@ function initLivingMathWaveCanvas() {
 
   let waveActive = true;
   let waveRafId = 0;
+  let lastWaveMs = performance.now();
 
-  function render() {
+  function render(now) {
     waveRafId = 0;
     if (!waveActive) return;
     waveRafId = requestAnimationFrame(render);
 
-    time += 0.018;
+    const curMs = now || performance.now();
+    const dt = Math.min(0.05, Math.max(0.008, (curMs - lastWaveMs) / 1000));
+    lastWaveMs = curMs;
+    time += dt * 1.12;
 
     // Smooth mouse interpolation
     mouse.x += (mouse.targetX - mouse.x) * 0.08;
@@ -77,8 +81,10 @@ function initLivingMathWaveCanvas() {
     const centerY = H / 2;
     const mouseDy = (mouse.y - centerY) / (centerY || 1);
 
-    // 1. Subtle Golden Ratio Fibonacci Spiral in Center
-    drawFibonacciCenterSpiral(ctx, W / 2, centerY, time);
+    // 1. Subtle Golden Ratio Fibonacci Spiral in Center (skip on compact phone screens for 60fps wave)
+    if (W >= 540) {
+      drawFibonacciCenterSpiral(ctx, W / 2, centerY, time);
+    }
 
     // 2. Multi-Layer Harmonic Sine Waves (Zero cut-off boxes, pure living ribbons)
     // Layer 1: Soft Translucent Base Silk Wave (Deep Emerald)
@@ -139,6 +145,7 @@ function initLivingMathWaveCanvas() {
   observeViewportActive(document.getElementById('hero-living-math-section') || canvas, (active) => {
     waveActive = active;
     if (waveActive && !waveRafId) {
+      lastWaveMs = performance.now();
       waveRafId = requestAnimationFrame(render);
     }
   });
@@ -168,7 +175,7 @@ function drawSineWaveLayer(ctx, W, H, opts) {
   ctx.strokeStyle = strokeGrad;
   ctx.lineWidth = opts.lineWidth;
 
-  const stepX = compact ? 8 : 4;
+  const stepX = compact ? 12 : 4;
   for (let x = 0; x <= W; x += stepX) {
     // Distance from mouse for fluid ripple
     const distToMouse = Math.abs(x - opts.mouse.x);
@@ -299,7 +306,7 @@ function initMathHeroCanvas() {
   const mathSymbols = ['∑', 'π', '√x', '∫', 'θ', 'e^{iπ}', 'dy/dx', 'x²', 'Δ', 'λ', '∞', 'sin θ', 'a²+b²=c²'];
   const particles = [];
   const isCompactHero = SIMMATHS_IS_MOBILE();
-  const particleCount = Math.min(Math.floor((width * height) / (isCompactHero ? 28000 : 18000)), isCompactHero ? 14 : 38);
+  const particleCount = isCompactHero ? 8 : Math.min(Math.floor((width * height) / 18000), 36);
 
   const mouse = { x: null, y: null, radius: 140 };
 
@@ -409,22 +416,32 @@ function initMathHeroCanvas() {
 
   let heroParticlesActive = true;
   let heroParticlesRaf = 0;
+  let lastParticleMs = performance.now();
 
-  function animate() {
+  function animate(now) {
     heroParticlesRaf = 0;
     if (!heroParticlesActive) return;
+    heroParticlesRaf = requestAnimationFrame(animate);
+
+    const curMs = now || performance.now();
+    // On mobile, cap background particles to ~25fps and skip O(n^2) lines so Tuttu & waves run at peak speed
+    if (SIMMATHS_IS_MOBILE() && curMs - lastParticleMs < 38) return;
+    lastParticleMs = curMs;
+
     ctx.clearRect(0, 0, width, height);
     for (let i = 0; i < particles.length; i++) {
       particles[i].update();
       particles[i].draw();
     }
-    connectParticles();
-    heroParticlesRaf = requestAnimationFrame(animate);
+    if (!SIMMATHS_IS_MOBILE()) {
+      connectParticles();
+    }
   }
 
   observeViewportActive(document.getElementById('hero-section') || canvas, (active) => {
     heroParticlesActive = active;
     if (heroParticlesActive && !heroParticlesRaf) {
+      lastParticleMs = performance.now();
       heroParticlesRaf = requestAnimationFrame(animate);
     }
   });
